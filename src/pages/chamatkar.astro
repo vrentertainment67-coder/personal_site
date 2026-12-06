@@ -34,6 +34,9 @@ const EVENT = {
   // Instagram reel/post URLs to embed on the page, e.g.
   // 'https://www.instagram.com/reel/ABC123/'. Empty → the section is hidden.
   reels: [],
+  // YouTube set/recap video IDs for this edition — rendered in a "Watch the
+  // set" block. Empty → the section is hidden.
+  youtubeIds: ['x8HDNFHPwI0'],
   logo: '/images/chamatkar-logo.webp',
   ics: '/chamatkar.ics',
   rsvpCutoff: '2026-11-28T21:00:00+05:30',
@@ -167,6 +170,21 @@ const chamatkarSchema = schemaEd ? [{
             <blockquote class="instagram-media" data-instgrm-permalink={url} data-instgrm-version="14"></blockquote>
           ))}
         </div>
+      </section>
+    )}
+
+    <!-- ── SET VIDEO (YouTube recap of this edition) ── -->
+    {EVENT.youtubeIds && EVENT.youtubeIds.length > 0 && (
+      <section class="ck-recap">
+        <div class="ck-sec-head">
+          <span class="ck-kicker">The last night</span>
+          <h2>Watch the set</h2>
+        </div>
+        {EVENT.youtubeIds.map((vid) => (
+          <div class="ck-past-video">
+            <iframe src={`https://www.youtube.com/embed/${vid}?rel=0&modestbranding=1&playsinline=1`} title={`Chamatkar ${EVENT.edition} — set`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          </div>
+        ))}
       </section>
     )}
 
