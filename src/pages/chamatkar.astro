@@ -29,7 +29,7 @@ const EVENT = {
   themeLine: 'Live Audio-Visual Set',
   intro: "The Bollywood you grew up on — 90s and 2000s anthems, mixed live against global records.",
   heroBg: null,
-  flyer: null,
+  flyer: '/images/chamatkar-vol8-flyer.webp',
   banner: null,   // no Vol. 8 banner artwork yet — page shows the clean text header
   // Instagram reel/post URLs to embed on the page, e.g.
   // 'https://www.instagram.com/reel/ABC123/'. Empty → the section is hidden.
@@ -192,7 +192,7 @@ const chamatkarSchema = schemaEd ? [{
     <!-- ── FLYER (only when the edition has a creative) ── -->
     {EVENT.flyer && (
       <section class="ck-flyer">
-        <img src={EVENT.flyer} alt={`Chamatkar ${EVENT.edition} — DJ VIC · ${EVENT.venue}, ${EVENT.area}`} width="1200" height="1200" loading="eager" />
+        <img src={EVENT.flyer} alt={`Chamatkar ${EVENT.edition} — DJ VIC · ${EVENT.venue}, ${EVENT.area}`} width="941" height="1672" loading="eager" />
       </section>
     )}
 
