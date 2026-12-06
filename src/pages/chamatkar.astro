@@ -8,39 +8,39 @@ import EventRSVP from '../components/EventRSVP.jsx';
 import EventPopup from '../components/EventPopup.jsx';
 import EventMedia from '../components/EventMedia.jsx';
 
-// Current edition (Vol. 7) — Saturday 28 Nov 2026 at Happy Brew, Koramangala.
+// Current edition (Vol. 8) — Saturday 12 Dec 2026 at Happy Brew, Koramangala.
 // RSVPs tagged to `slug`; door self-check-in + feedback live at
 // /chamatkar/checkin and /chamatkar/feedback (same slug).
 const EVENT = {
-  slug: 'chamatkar-vol7',
+  slug: 'chamatkar-vol8',
   title: 'Chamatkar',
-  edition: 'Vol. 7',
-  tagline: 'The Mashup Edition',
+  edition: 'Vol. 8',
+  tagline: 'The 90s / 2000s Edition',
   venue: 'Happy Brew Cocktail Club',
   area: 'Koramangala, Bangalore',
   dateTBA: false,
-  startISO: '2026-11-28',   // drives the Event rich-result schema
-  dateLabel: 'Saturday, 28 November 2026',
+  startISO: '2026-12-12',   // drives the Event rich-result schema
+  dateLabel: 'Saturday, 12 December 2026',
   timeLabel: '9:00 PM onwards',
-  doorsAt: '2026-11-28T21:00:00+05:30',
+  doorsAt: '2026-12-12T21:00:00+05:30',
   lineup: 'DJ VIC',
   genre: 'Bollywood × Global — Audio-Visual Set',
   theme: 'Bollywood × Global',
   themeLine: 'Live Audio-Visual Set',
-  intro: "Bollywood through a global lens, mixed live — one long peak, no filler.",
+  intro: "The Bollywood you grew up on — 90s and 2000s anthems, mixed live against global records.",
   heroBg: null,
   flyer: null,
-  banner: null,   // no Vol. 7 banner artwork yet — page shows the clean text header
+  banner: null,   // no Vol. 8 banner artwork yet — page shows the clean text header
   // Instagram reel/post URLs to embed on the page, e.g.
   // 'https://www.instagram.com/reel/ABC123/'. Empty → the section is hidden.
   reels: [],
   // YouTube set/recap video IDs for this edition — rendered in a "Watch the
   // set" block. Empty → the section is hidden.
-  youtubeIds: ['x8HDNFHPwI0'],
+  youtubeIds: [],
   logo: '/images/chamatkar-logo.webp',
   ics: '/chamatkar.ics',
-  rsvpCutoff: '2026-11-28T21:00:00+05:30',
-  expiry: '2026-11-29T04:00:00+05:30',
+  rsvpCutoff: '2026-12-12T21:00:00+05:30',
+  expiry: '2026-12-13T04:00:00+05:30',
   mapsQuery: 'Happy Brew, Koramangala, Bangalore',
 };
 
@@ -75,6 +75,7 @@ const desc = `Chamatkar ${EVENT.edition} — ${EVENT.lineup} live at ${EVENT.ven
 // `poster` (landscape cover) is optional — the block just shows text + gallery
 // until one is set. Vol. 2's cover is being redone, so it's null for now.
 const PAST_EDITIONS = [
+  { slug: 'chamatkar-vol7', edition: 'Vol. 7', dateLabel: 'Saturday, 28 November 2026', startISO: '2026-11-28', venue: 'Happy Brew', area: 'Koramangala', poster: null, youtubeIds: ['x8HDNFHPwI0'], blurb: 'The Mashup Edition — Bollywood through a global lens, mixed live for one long peak. Watch the full set below.' },
   { slug: 'chamatkar-vol6', edition: 'Vol. 6', dateLabel: 'Saturday, 31 October 2026', startISO: '2026-10-31', venue: 'Happy Brew', area: 'Koramangala', poster: '/images/chamatkar-vol6-wide.webp', youtubeIds: ['H2SwcC_tP5Q'], blurb: 'The Halloween Edition — Bollywood through a global lens, mixed live with a full horror-AV show. A packed floor and scan-to-enter draws called out all night. Watch the full set and reels below.', reels: ['https://www.instagram.com/reel/Dfr5tR8vHcX/', 'https://www.instagram.com/reel/DfuatSBPnT4/', 'https://www.instagram.com/reel/DfzOftKvjle/', 'https://www.instagram.com/reel/Df6nej7vDKA/'] },
   { slug: 'chamatkar-vol5', edition: 'Vol. 5', dateLabel: 'Saturday, 12 September 2026', startISO: '2026-09-12', venue: 'Happy Brew', area: 'Koramangala', poster: '/images/chamatkar-vol5-banner.webp', blurb: 'The Mashup Edition — Bollywood through a global lens, mixed live. Packed floor, scan-to-enter draws called out all night. Catch the reels below.', reels: ['https://www.instagram.com/reel/Deb0lfRuiCr/', 'https://www.instagram.com/reel/DeTk4mjvIOj/', 'https://www.instagram.com/reel/DeMQPu8vula/', 'https://www.instagram.com/reel/DeBN5iLRQid/', 'https://www.instagram.com/reel/Ddd6hkaPl6p/'] },
   { slug: 'chamatkar-2026-08-22', edition: 'Vol. 4', dateLabel: 'Saturday, 22 August 2026', venue: 'Happy Brew', area: 'Koramangala', poster: '/images/chamatkar-vol4-banner.jpg', youtubeIds: ['-rB7doMzZxY'], blurb: 'The 90s / 2000s Edition — the Bollywood you grew up on, mixed live against global records. A room that sang every word.' },
@@ -145,7 +146,7 @@ const chamatkarSchema = schemaEd ? [{
           <span>🕘 {EVENT.timeLabel}</span>
           <span>📍 {EVENT.venue} · {EVENT.area}</span>
         </div>
-        <p class="ck-proof">🔥 Five editions in — every one packed the floor. {EVENT.dateTBA ? 'Next date announced soon.' : `${EVENT.edition} lands ${EVENT.dateLabel}.`}</p>
+        <p class="ck-proof">🔥 Seven editions in — every one packed the floor. {EVENT.dateTBA ? 'Next date announced soon.' : `${EVENT.edition} lands ${EVENT.dateLabel}.`}</p>
         <div class="ck-ctas">
           <a href="#rsvp" class="ck-cta">Get on the guest list ↓</a>
           <button type="button" id="ck-preview" class="ck-cta ck-cta--ghost">▶ Hear the sound</button>
@@ -233,7 +234,7 @@ const chamatkarSchema = schemaEd ? [{
         <span class="ck-kicker">RSVP</span>
         <h2>Get on the guest list</h2>
         <p class="ck-sub">Drop your name — we'll WhatsApp you the details before the night.</p>
-        <p class="ck-fomo"><span class="ck-fomo-dot"></span><strong>Five editions in</strong> · limited guest-list spots · {EVENT.dateTBA ? 'date announced soon' : <span id="ck-countdown" data-doors={EVENT.doorsAt}>counting…</span>}</p>
+        <p class="ck-fomo"><span class="ck-fomo-dot"></span><strong>Seven editions in</strong> · limited guest-list spots · {EVENT.dateTBA ? 'date announced soon' : <span id="ck-countdown" data-doors={EVENT.doorsAt}>counting…</span>}</p>
       </div>
       <EventRSVP client:load
         slug={EVENT.slug}
