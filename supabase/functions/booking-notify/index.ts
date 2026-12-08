@@ -137,13 +137,21 @@ Deno.serve(async (req) => {
     // ── 2) ntfy push (server-side bonus) ─────────────────────────────────
     let pushOk = false;
     try {
-      const pbody =
-        `${type} · ${when}\nContact: ${contact}\nWhere: ${where}\nBudget: ${budget}` +
-        (source ? `\nSource: ${source}` : "") + (message ? `\n\n"${message.slice(0, 400)}"` : "");
-      const res = await fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
+      // Publish via JSON (not headers) so UTF-8 title/message (em dashes,
+      // non-ASCII client names) don't break the request — HTTP headers are
+      // latin-1 only, which silently failed the header-based version.
+      const res = await fetch("https://ntfy.sh", {
         method: "POST",
-        headers: { Title: `New booking request — ${name}`, Priority: "5", Tags: "studio_microphone,headphone" },
-        body: pbody,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: NTFY_TOPIC,
+          title: `New booking request - ${name}`,
+          message:
+            `${type} · ${when}\nContact: ${contact}\nWhere: ${where}\nBudget: ${budget}` +
+            (source ? `\nSource: ${source}` : "") + (message ? `\n\n"${message.slice(0, 400)}"` : ""),
+          priority: 5,
+          tags: ["studio_microphone", "headphone"],
+        }),
       });
       pushOk = res.ok;
     } catch { /* best-effort */ }
