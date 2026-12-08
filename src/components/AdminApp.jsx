@@ -1318,6 +1318,11 @@ function Bookings({ showToast }) {
           {r.organiser && <span title="Organiser / event manager">🏢 {r.organiser}</span>}
           {r.contact && r.contact !== "—" && <span>{r.contact}</span>}
         </p>
+        {r.created_at && (
+          <p className="req-meta" style={{ marginTop: -6 }}>
+            <span className="mini">📥 Received {new Date(r.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })} IST</span>
+          </p>
+        )}
         {r.message && <p className="req-msg">{r.message}</p>}
         <div className="card" style={{ padding: 16 }}>
           <h3 className="card-h" style={{ marginBottom: 12 }}>WhatsApp templates</h3>
