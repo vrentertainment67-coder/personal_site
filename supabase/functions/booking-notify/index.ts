@@ -152,11 +152,12 @@ Deno.serve(async (req) => {
     let waOk = false;
     if (WA_PHONE && WA_APIKEY) {
       try {
+        // Keep client PII (phone, message) OUT of the WhatsApp text — it goes
+        // through CallMeBot, a free 3rd party. Full details are in the email.
         const text =
           `🎧 New ${type} enquiry — ${name}\n` +
-          `📅 ${when}\n📍 ${where}\n💰 ${budget}\n📞 ${contact}` +
-          (message ? `\n\n"${message.slice(0, 350)}"` : "") +
-          `\n\nOpen: ${ADMIN_URL}`;
+          `📅 ${when}\n📍 ${where}\n💰 ${budget}\n\n` +
+          `Full details in your email / open ${ADMIN_URL}`;
         const u = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(WA_PHONE)}` +
           `&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(WA_APIKEY)}`;
         const res = await fetch(u);
