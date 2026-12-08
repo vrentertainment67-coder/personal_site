@@ -11,4 +11,5 @@ mp3Url: "https://jftnhuutttmccmqnnybf.supabase.co/storage/v1/object/public/remix
 downloadName: "DJ VIC - Tu Mil Jaaye x 24K Magic.mp3"
 fileSize: "11.6 MB"
 duration: "5:04"
+artwork: "/images/remixes/tu-mil-jaaye-24k-magic.jpg"
 ---
