@@ -1,0 +1,507 @@
+---
+// src/pages/card.astro
+// DJ VIC — shareable "Booking Card" mini-EPK. A compact, link-first artist card
+// (Instagram bio / WhatsApp / DM) that flips front↔back, pins the card while
+// content scrolls, and pulls the SAME live availability feed as /book so open
+// nights never drift. Every "Request" CTA deep-links into the real /book funnel.
+//
+// Rendered `bare` (no site Nav/Footer/float bar) so it reads as a focused card.
+// noindex — this is a sharing asset, not an SEO page (that's /about + /book).
+import Layout from "../layouts/Layout.astro";
+import { siteConfig as cfg } from "../config/siteConfig";
+
+const title = "DJ VIC — Artist Booking Card";
+const description = `Open-format / Tech-Bollywood DJ, producer & remixer — Bangalore. ${cfg.yearsActive}+ years, ${cfg.countries} countries, ${cfg.performances} nights. Flip for the booking pass, check live availability, request your date.`;
+const PHOTO = "/images/vic-about-hero.webp";
+const EDGE = "https://jftnhuutttmccmqnnybf.supabase.co/functions/v1/calendar-sync";
+---
+
+<Layout
+  title={title}
+  description={description}
+  canonical="https://djvicofficial.com/card/"
+  bare={true}
+  noindex={true}
+>
+  <main id="main-content" class="card-page" data-edge={EDGE} data-photo={PHOTO}>
+    <!-- top bar -->
+    <div class="cp-top">
+      <a class="cp-brand" href="/">DJ<span>·</span>VIC</a>
+      <div class="cp-mid">Booking Card · № VIC-01</div>
+      <div class="cp-status"><span class="cp-dot"></span> Taking bookings</div>
+    </div>
+
+    <!-- HERO -->
+    <section class="cp-hero">
+      <div class="cp-hmeta">
+        <div><div class="cp-lbl">Sound</div><div class="cp-val">Open Format · Tech-Bollywood</div></div>
+        <div><div class="cp-lbl">Based in</div><div class="cp-val">Bangalore, India</div></div>
+      </div>
+      <div class="cp-hright"><div class="cp-lbl">Years active</div><div class="cp-big">{cfg.yearsActive}+</div></div>
+
+      <div class="cp-stage">
+        <div class="cp-card3d" id="cpCard">
+          <!-- FRONT -->
+          <div class="cp-face cp-front">
+            <div class="cp-photo pic" role="img" aria-label="DJ VIC performing"></div>
+            <div class="cp-scrim"></div>
+            <div class="cp-chip">DJ VIC · ARTIST</div>
+            <div class="cp-genre">OPEN FORMAT</div>
+            <div class="cp-name">DJ VIC</div>
+            <div class="cp-loc">◎ Bangalore, India</div>
+            <div class="cp-foot">
+              <span class="cp-no">№ VIC-01</span>
+              <button class="cp-flip" type="button" data-flip>⟳ <b>FLIP</b></button>
+            </div>
+          </div>
+          <!-- BACK -->
+          <div class="cp-face cp-back">
+            <div class="cp-backbg"></div>
+            <div class="cp-backinner">
+              <div class="cp-backtop"><span class="cp-pass">DJ VIC · Booking Pass</span><span class="cp-no">№ VIC-01</span></div>
+              <div class="cp-wave"></div>
+              <h3 class="cp-bh">DJ VIC</h3>
+              <div class="cp-bsub">Open Format · Tech-Bollywood — Bangalore</div>
+              <div class="cp-stats">
+                <div class="cp-stat"><div class="n accent">{cfg.performances}</div><div class="k">Nights</div></div>
+                <div class="cp-stat"><div class="n">{cfg.countries}</div><div class="k">Countries</div></div>
+                <div class="cp-stat"><div class="n">’{String(cfg.careerStart).slice(2)}</div><div class="k">On stage</div></div>
+              </div>
+              <div class="cp-backbottom">
+                <div class="cp-bdates"><div class="k">Next open</div><span data-next-open>Checking…</span></div>
+                <div class="cp-qr" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="cp-sharebadge" type="button" data-share aria-label="Share this card">
+          <svg class="ring" viewBox="0 0 100 100"><defs><path id="cpBadge" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs>
+            <text><textPath href="#cpBadge" startOffset="0">SHARE THIS CARD · SEND THE LINK · </textPath></text></svg>
+          <span class="core">↗</span>
+        </button>
+      </div>
+
+      <div class="cp-hnext"><div class="cp-lbl">Next open</div><div class="cp-val" data-next-single>—</div></div>
+      <div class="cp-scrollcue"><span class="cp-lbl">Scroll</span><span class="cp-arrow">↓</span></div>
+    </section>
+
+    <!-- PINNED CONTENT -->
+    <div class="cp-pin">
+      <div class="cp-pincol">
+        <div class="cp-mini">
+          <div class="cp-photo pic" role="img" aria-label="DJ VIC"></div>
+          <div class="cp-scrim"></div>
+          <div class="cp-chip">DJ VIC · ARTIST</div>
+          <div class="cp-genre" style="bottom:128px">OPEN FORMAT</div>
+          <div class="cp-name" style="bottom:78px;font-size:52px">DJ VIC</div>
+          <div class="cp-loc" style="bottom:58px">◎ Bangalore, India</div>
+          <div class="cp-foot"><span class="cp-no">№ VIC-01</span><span class="cp-flip">● LIVE</span></div>
+        </div>
+      </div>
+
+      <div class="cp-content">
+        <section class="cp-sec" id="about" data-rail="About">
+          <div class="cp-kick">About</div>
+          <h2 class="cp-h2">MEET <em>DJ VIC</em></h2>
+          <p class="cp-body">International open-format DJ, producer and remixer from Bangalore — a signature audio-visual "Tech-Bollywood" sound that fuses Bollywood, house and global club music. {cfg.yearsActive}+ years, {cfg.countries} countries, {cfg.performances} nights, and a Universal Music partnership. Headlines his own <b>Chamatkar</b> night and plays weddings, corporates and festivals across India.</p>
+          <a class="cp-readmore" href="/about/">Read VIC's full story <span class="circ">→</span></a>
+        </section>
+
+        <section class="cp-sec" id="milestones" data-rail="Milestones">
+          <div class="cp-kick">01 · Track record</div>
+          <h2 class="cp-h2">MILESTONES</h2>
+          <div class="cp-strip">
+            <div class="cp-m"><div class="mno">01</div><div class="mt">Chamatkar — flagship night</div><div class="md">His own monthly open-format party, now in its 8th edition at Bangalore's top clubs.</div></div>
+            <div class="cp-m"><div class="mno">02</div><div class="mt">{cfg.performances} nights · {cfg.countries} countries</div><div class="md">Clubs, destination weddings, corporates and festivals since {cfg.careerStart}.</div></div>
+            <div class="cp-m"><div class="mno">03</div><div class="mt">Universal Music partner</div><div class="md">Original releases and remixes spanning Bollywood, house and commercial dance.</div></div>
+            <div class="cp-m"><div class="mno">04</div><div class="mt">The VIC Fix — 50+ episodes</div><div class="md">Long-form conversations with the artists and founders who shaped the scene.</div></div>
+          </div>
+        </section>
+
+        <section class="cp-sec" id="music" data-rail="Music">
+          <div class="cp-kick">02 · Listen</div>
+          <h2 class="cp-h2">THE SOUND</h2>
+          <div class="cp-player">
+            <div class="cp-vinyl" id="cpVinyl"></div>
+            <div class="cp-pmeta">
+              <div class="pt">Open Format · Tech-Bollywood</div>
+              <div class="ps">Remixes, live sets and the signature AV show.</div>
+              <div class="cp-listen">
+                <a class="cp-lbtn" href={cfg.social.youtube} target="_blank" rel="noopener">▶ YouTube</a>
+                <a class="cp-lbtn" href={cfg.social.spotify} target="_blank" rel="noopener">● Spotify</a>
+                <a class="cp-lbtn" href="/remixes/">♫ Remixes</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cp-sec" id="fee" data-rail="Fee & sets">
+          <div class="cp-kick">03 · Fee & sets</div>
+          <h2 class="cp-h2">SETS</h2>
+          <div class="cp-slabel"><span class="big" id="cpSetVal">90</span><span class="cp-lbl">minutes on stage</span></div>
+          <div class="cp-slider" id="cpSlider"><div class="fill" id="cpSFill"></div><div class="knob" id="cpKnob"></div></div>
+          <div class="cp-srange"><span>60 min</span><span>Full night</span></div>
+          <div class="cp-pills">
+            <div class="cp-pill"><b>Open format</b> · Bollywood · house</div>
+            <div class="cp-pill"><b>Weddings</b> · sangeet · reception</div>
+            <div class="cp-pill"><b>Corporate</b> · festivals · clubs</div>
+            <div class="cp-pill">Fee on request</div>
+          </div>
+        </section>
+
+        <section class="cp-sec" id="avail" data-rail="Availability">
+          <div class="cp-kick">04 · Availability</div>
+          <h2 class="cp-h2">OPEN DATES</h2>
+          <div class="cp-availgrid">
+            <div class="cp-cal">
+              <div class="cp-calhead"><span class="mo" id="cpCalMo">—</span><span class="yr" id="cpCalYr"></span></div>
+              <div class="cp-caldays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+              <div class="cp-calgrid" id="cpCalGrid"></div>
+              <div class="cp-callegend"><span><i class="o"></i> Open</span><span><i class="b"></i> Booked</span><span><i class="w"></i> Weekend</span></div>
+            </div>
+            <div class="cp-datelist" id="cpDateList">
+              <div class="cp-drow muted">Loading live availability…</div>
+            </div>
+          </div>
+          <div class="cp-cta">
+            <div class="t"><span id="cpCtaDate">Live calendar</span> — same availability as the booking page.</div>
+            <a class="cp-bookbtn hot" href="/book/">Check live dates &amp; request → </a>
+          </div>
+        </section>
+
+        <section class="cp-sec" id="riders" data-rail="Riders">
+          <div class="cp-kick">05</div>
+          <h2 class="cp-h2">RIDERS</h2>
+          <div class="cp-rrow"><div class="rk">Travel</div><div class="rv">Based Bangalore · available pan-India &amp; international</div></div>
+          <div class="cp-rrow"><div class="rk">Tech</div><div class="rv">Pioneer CDJ-3000 / DJM — or venue-provided, VIC coordinates</div></div>
+          <div class="cp-rrow"><div class="rk">Format</div><div class="rv">Open-format audio-visual — music, light &amp; visuals as one show</div></div>
+        </section>
+
+        <div class="cp-finalcta">
+          <div>
+            <div class="cp-kick">Booking</div>
+            <h2 class="cp-h2" style="margin-bottom:8px">READY WHEN YOU ARE</h2>
+          </div>
+          <div class="cp-finalbtns">
+            <a class="cp-bookbtn hot" href="/book/">Check availability &amp; book</a>
+            <a class="cp-bookbtn" href={`https://wa.me/919611711677?text=${encodeURIComponent("Hi VIC! I'd like to check your availability for my event.")}`} target="_blank" rel="noopener">WhatsApp VIC</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="cp-footer">
+      <div>DJ VIC · Booking Card · № VIC-01</div>
+      <div class="r"><button type="button" data-share class="cp-flink">↗ Share</button><a href="/">Full site →</a></div>
+    </footer>
+
+    <nav class="cp-rail" id="cpRail" aria-label="Card sections"></nav>
+  </main>
+</Layout>
+
+<style is:global>
+  .card-page{
+    --accent:var(--gold,#c9a84c);
+    --accent-l:var(--gold-light,#e2c475);
+    --cp-line:rgba(255,255,255,.1);
+    --cp-muted:rgba(255,255,255,.55);
+    --cp-faint:rgba(255,255,255,.32);
+    --cp-panel:rgba(12,18,15,.6);
+    --cp-radius:24px;
+    --cp-ease:cubic-bezier(.2,.9,.2,1);
+    position:relative;color:#fff;overflow-x:hidden;
+    font-family:var(--font-body);
+  }
+  .card-page .cp-lbl{font-family:var(--font-body);font-size:10px;letter-spacing:.22em;color:var(--cp-faint);text-transform:uppercase;font-weight:500}
+
+  /* top bar */
+  .cp-top{position:sticky;top:0;z-index:60;height:52px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 clamp(16px,4vw,40px);backdrop-filter:blur(8px);background:linear-gradient(to bottom,rgba(5,10,8,.82),transparent)}
+  .cp-brand{font-family:var(--font-body);font-weight:700;letter-spacing:.26em;font-size:14px;color:#fff;text-decoration:none}
+  .cp-brand span{color:var(--accent)}
+  .cp-mid{font-family:var(--font-body);font-size:11px;letter-spacing:.18em;color:var(--cp-faint);text-transform:uppercase}
+  .cp-status{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:var(--cp-muted);text-transform:uppercase}
+  .cp-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:cpPulse 2s infinite}
+  @keyframes cpPulse{0%{box-shadow:0 0 0 0 rgba(201,168,76,.5)}70%{box-shadow:0 0 0 9px rgba(201,168,76,0)}100%{box-shadow:0 0 0 0 rgba(201,168,76,0)}}
+
+  /* hero */
+  .cp-hero{min-height:100svh;display:flex;align-items:center;justify-content:center;position:relative;padding:60px 20px 40px}
+  .cp-hmeta{position:absolute;top:80px;left:clamp(16px,4vw,40px);display:flex;flex-direction:column;gap:16px}
+  .cp-val{font-weight:600;font-size:14px;margin-top:3px}
+  .cp-hright{position:absolute;top:80px;right:clamp(16px,4vw,40px);text-align:right}
+  .cp-big{font-family:var(--font-display);font-size:52px;line-height:.85;letter-spacing:.01em}
+  .cp-hnext{position:absolute;bottom:56px;right:clamp(16px,4vw,40px);text-align:right}
+  .cp-scrollcue{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;color:var(--cp-faint)}
+  .cp-arrow{width:34px;height:34px;border:1px solid var(--cp-line);border-radius:50%;display:grid;place-items:center;animation:cpBob 1.8s var(--cp-ease) infinite}
+  @keyframes cpBob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+
+  /* 3D card */
+  .cp-stage{perspective:1600px;width:min(calc(100vw - 44px),360px);aspect-ratio:5/8;position:relative}
+  .cp-card3d{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .85s var(--cp-ease);cursor:pointer}
+  .cp-card3d.flipped{transform:rotateY(180deg)}
+  .cp-face{position:absolute;inset:0;border-radius:var(--cp-radius);overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;
+    border:1px solid var(--cp-line);box-shadow:0 40px 90px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.03) inset}
+  .cp-back{transform:rotateY(180deg)}
+
+  .cp-photo{position:absolute;inset:0;background:linear-gradient(170deg,#0d2019,#050a08 70%)}
+  .cp-photo.pic{background-image:var(--cp-photo);background-size:cover;background-position:58% 28%}
+  .cp-scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(4,9,7,.97) 20%,rgba(4,9,7,.3) 55%,transparent 76%)}
+  .cp-chip{position:absolute;top:15px;left:15px;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.5);border:1px solid var(--cp-line);
+    padding:6px 11px;border-radius:999px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;backdrop-filter:blur(6px)}
+  .cp-genre{position:absolute;left:17px;bottom:146px;background:linear-gradient(90deg,var(--accent),var(--accent-l));color:#1a1407;
+    padding:6px 13px;border-radius:999px;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;display:inline-flex;gap:6px;align-items:center;
+    box-shadow:0 8px 22px -8px rgba(201,168,76,.7)}
+  .cp-name{position:absolute;left:17px;bottom:86px;font-family:var(--font-display);font-size:62px;line-height:.82;letter-spacing:.015em}
+  .cp-loc{position:absolute;left:18px;bottom:64px;color:var(--cp-muted);font-size:13px;display:flex;align-items:center;gap:6px}
+  .cp-foot{position:absolute;left:17px;right:17px;bottom:18px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--cp-line);padding-top:13px}
+  .cp-no{font-size:11px;letter-spacing:.12em;color:var(--cp-faint)}
+  .cp-flip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid var(--cp-line);
+    padding:6px 12px;border-radius:999px;font-size:11px;letter-spacing:.1em;color:#fff;cursor:pointer}
+  .cp-flip b{color:var(--accent)}
+
+  .cp-backbg{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,rgba(201,168,76,.16),transparent 60%),linear-gradient(180deg,#0e1a14,#060d09)}
+  .cp-backinner{position:absolute;inset:0;padding:19px 19px 17px;display:flex;flex-direction:column}
+  .cp-backtop{display:flex;align-items:center;justify-content:space-between}
+  .cp-pass{font-size:10px;letter-spacing:.22em;color:var(--accent-l);text-transform:uppercase}
+  .cp-wave{height:54px;margin:14px -19px;background:repeating-linear-gradient(90deg,transparent 0 6px,rgba(201,168,76,.42) 6px 7px);
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);opacity:.5}
+  .cp-bh{font-family:var(--font-display);font-size:40px;margin:2px 0;letter-spacing:.01em}
+  .cp-bsub{color:var(--cp-muted);font-size:12px;margin-bottom:auto}
+  .cp-stats{display:flex;gap:9px;margin:16px 0}
+  .cp-stat{flex:1;background:rgba(255,255,255,.035);border:1px solid var(--cp-line);border-radius:13px;padding:11px 8px;text-align:center}
+  .cp-stat .n{font-family:var(--font-display);font-size:26px;line-height:1}
+  .cp-stat .n.accent{color:var(--accent)}
+  .cp-stat .k{font-size:9px;letter-spacing:.12em;color:var(--cp-faint);text-transform:uppercase;margin-top:5px}
+  .cp-backbottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:12px}
+  .cp-bdates{font-size:12px;letter-spacing:.04em}
+  .cp-bdates .k{color:var(--cp-faint);font-size:10px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:3px}
+  .cp-qr{width:56px;height:56px;border-radius:9px;flex:none;border:3px solid #fff;
+    background:conic-gradient(#000 25%,#fff 0 50%,#000 0 75%,#fff 0),conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0);
+    background-size:11px 11px;background-position:0 0,5.5px 5.5px}
+
+  .cp-sharebadge{position:absolute;width:88px;height:88px;right:-8px;bottom:78px;z-index:5;background:none;border:none;cursor:pointer}
+  .cp-sharebadge .ring{width:100%;height:100%;animation:cpSpin 14s linear infinite}
+  .cp-sharebadge .core{position:absolute;inset:0;margin:auto;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-l));
+    display:grid;place-items:center;color:#1a1407;font-weight:700;box-shadow:0 8px 22px -6px rgba(201,168,76,.8)}
+  @keyframes cpSpin{to{transform:rotate(360deg)}}
+  .cp-sharebadge text{font-size:7.4px;letter-spacing:.13em;fill:var(--cp-muted);text-transform:uppercase}
+
+  /* pinned */
+  .cp-pin{position:relative;max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px);display:grid;grid-template-columns:340px 1fr;gap:clamp(28px,5vw,76px);align-items:start}
+  .cp-pincol{position:sticky;top:84px}
+  .cp-mini{width:100%;aspect-ratio:5/8;border-radius:var(--cp-radius);overflow:hidden;position:relative;border:1px solid var(--cp-line);box-shadow:0 40px 90px -36px rgba(0,0,0,.9)}
+  .cp-content{padding:36px 0 10px;min-width:0}
+  .cp-sec{min-height:58vh;padding:38px 0;border-bottom:1px solid var(--cp-line)}
+  .cp-kick{font-size:11px;letter-spacing:.22em;color:var(--accent);text-transform:uppercase;margin-bottom:9px;font-weight:600}
+  .cp-h2{font-family:var(--font-display);font-size:clamp(40px,5.5vw,64px);line-height:.92;margin:0 0 18px;letter-spacing:.01em}
+  .cp-h2 em{font-style:normal;color:var(--accent)}
+  .cp-body{color:var(--cp-muted);font-size:16px;line-height:1.7;max-width:48ch}
+  .cp-body b{color:#fff}
+  .cp-readmore{display:inline-flex;align-items:center;gap:9px;margin-top:20px;color:#fff;font-weight:600;font-size:14px;text-decoration:none}
+  .cp-readmore .circ{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#1a1407;display:grid;place-items:center}
+
+  .cp-strip{display:flex;gap:13px;overflow-x:auto;padding:6px 2px 16px;scroll-snap-type:x mandatory}
+  .cp-strip::-webkit-scrollbar{height:6px}.cp-strip::-webkit-scrollbar-thumb{background:var(--cp-line);border-radius:3px}
+  .cp-m{flex:none;width:228px;scroll-snap-align:start;background:var(--cp-panel);border:1px solid var(--cp-line);border-radius:16px;padding:17px}
+  .cp-m .mno{font-family:var(--font-display);font-size:30px;color:var(--accent)}
+  .cp-m .mt{font-weight:600;margin:8px 0 6px;font-size:15px}
+  .cp-m .md{color:var(--cp-muted);font-size:13px;line-height:1.55}
+
+  .cp-player{background:var(--cp-panel);border:1px solid var(--cp-line);border-radius:20px;padding:20px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .cp-vinyl{width:140px;height:140px;border-radius:50%;flex:none;position:relative;background:repeating-radial-gradient(#0a0f0c 0 2px,#000 2px 4px);border:1px solid var(--cp-line);animation:cpSpin 5s linear infinite}
+  .cp-vinyl::before{content:"";position:absolute;inset:0;margin:auto;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-l))}
+  .cp-vinyl::after{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:#000}
+  .cp-pmeta{flex:1;min-width:190px}
+  .cp-pmeta .pt{font-family:var(--font-display);font-size:28px;line-height:1;letter-spacing:.01em}
+  .cp-pmeta .ps{color:var(--cp-muted);font-size:13px;margin-top:6px}
+  .cp-listen{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+  .cp-lbtn{background:rgba(255,255,255,.06);border:1px solid var(--cp-line);border-radius:999px;padding:8px 14px;font-size:13px;color:#fff;text-decoration:none;transition:.2s}
+  .cp-lbtn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .cp-slabel{display:flex;align-items:baseline;gap:12px;margin:12px 0}
+  .cp-slabel .big{font-family:var(--font-display);font-size:52px}
+  .cp-slider{position:relative;height:6px;background:rgba(255,255,255,.1);border-radius:3px;max-width:520px;margin:16px 0 8px}
+  .cp-slider .fill{position:absolute;left:0;top:0;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-l));border-radius:3px}
+  .cp-slider .knob{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(201,168,76,.25);cursor:grab}
+  .cp-srange{display:flex;justify-content:space-between;max-width:520px;font-size:12px;color:var(--cp-faint)}
+  .cp-pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .cp-pill{background:var(--cp-panel);border:1px solid var(--cp-line);border-radius:999px;padding:9px 15px;font-size:13px;color:var(--cp-muted)}
+  .cp-pill b{color:#fff}
+
+  .cp-availgrid{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+  .cp-cal{background:var(--cp-panel);border:1px solid var(--cp-line);border-radius:16px;padding:17px}
+  .cp-calhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .cp-calhead .mo{font-family:var(--font-display);font-size:22px;letter-spacing:.02em}
+  .cp-calhead .yr{color:var(--cp-faint)}
+  .cp-caldays,.cp-calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+  .cp-caldays span{font-size:10px;color:var(--cp-faint)}
+  .cp-calgrid div{aspect-ratio:1;display:grid;place-items:center;font-size:13px;border-radius:8px;color:var(--cp-faint);position:relative}
+  .cp-calgrid .open{color:#fff}
+  .cp-calgrid .open::after{content:"";position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+  .cp-calgrid .wknd{background:rgba(201,168,76,.14);color:#fff}
+  .cp-calgrid .booked{color:var(--cp-faint);opacity:.4;text-decoration:line-through}
+  .cp-callegend{display:flex;gap:14px;margin-top:12px;font-size:11px;color:var(--cp-muted)}
+  .cp-callegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .cp-callegend .o{border:1px solid var(--accent)}.cp-callegend .b{background:var(--grey-dim,#3a3a3a)}.cp-callegend .w{background:rgba(201,168,76,.4)}
+  .cp-drow{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--cp-line)}
+  .cp-drow.muted{color:var(--cp-faint);border:none}
+  .cp-drow .dnum{font-family:var(--font-display);font-size:30px;width:46px;color:var(--accent)}
+  .cp-drow .dmeta{flex:1}.cp-drow .dmeta .dd{font-weight:600;font-size:14px}.cp-drow .dmeta .dn{color:var(--accent);font-size:12px}
+  .cp-bookbtn{background:var(--cp-panel);border:1px solid var(--cp-line);border-radius:999px;padding:9px 16px;display:inline-flex;gap:8px;align-items:center;color:#fff;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;transition:.2s}
+  .cp-bookbtn:hover{border-color:var(--accent)}
+  .cp-bookbtn.hot{background:linear-gradient(90deg,var(--accent),var(--accent-l));border-color:transparent;color:#1a1407}
+  .cp-cta{margin-top:20px;background:linear-gradient(180deg,rgba(201,168,76,.13),rgba(201,168,76,.05));border:1px solid rgba(201,168,76,.4);border-radius:15px;padding:17px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .cp-cta .t{font-weight:600}.cp-cta .t span{color:var(--accent)}
+
+  .cp-rrow{display:grid;grid-template-columns:140px 1fr;gap:18px;padding:15px 0;border-bottom:1px solid var(--cp-line);align-items:center}
+  .cp-rrow .rk{font-size:12px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
+  .cp-rrow .rv{color:var(--cp-muted)}
+
+  .cp-finalcta{padding:44px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .cp-finalbtns{display:flex;gap:12px;flex-wrap:wrap}
+
+  /* right rail */
+  .cp-rail{position:fixed;right:16px;left:auto;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:15px;align-items:center;width:max-content;pointer-events:none}
+  .card-page + .cp-rail, .cp-rail{pointer-events:none}
+  .cp-rail a{pointer-events:auto}
+  .cp-rail a{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22);position:relative;transition:.3s;text-decoration:none}
+  .cp-rail a.active{background:var(--accent);transform:scale(1.5)}
+  .cp-rail a span{position:absolute;right:16px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:10px;letter-spacing:.12em;color:var(--cp-muted);text-transform:uppercase;opacity:0;transition:.25s;background:rgba(0,0,0,.65);padding:4px 8px;border-radius:6px;pointer-events:none}
+  .cp-rail a.active span,.cp-rail a:hover span{opacity:1}
+
+  .cp-footer{max-width:1180px;margin:0 auto;padding:28px clamp(16px,4vw,40px);display:flex;justify-content:space-between;align-items:center;color:var(--cp-faint);font-size:12px;letter-spacing:.06em;flex-wrap:wrap;gap:12px}
+  .cp-footer .r{display:flex;gap:20px;align-items:center}
+  .cp-footer a,.cp-flink{color:var(--cp-faint);text-decoration:none;background:none;border:none;font-size:12px;cursor:pointer;letter-spacing:.06em}
+  .cp-footer a:hover,.cp-flink:hover{color:var(--accent)}
+
+  @media(max-width:860px){
+    .cp-hmeta,.cp-hright,.cp-hnext{display:none}
+    .cp-pin{grid-template-columns:1fr}
+    .cp-pincol{display:none}
+    .cp-rail{display:none}
+    .cp-availgrid{grid-template-columns:1fr}
+    .cp-player{flex-direction:column;text-align:center}
+    .cp-cta{flex-direction:column;align-items:stretch}
+  }
+</style>
+
+<script is:inline define:vars={{ EDGE, PHOTO }}>
+  (function () {
+    function init() {
+      var page = document.querySelector('.card-page');
+      if (!page || page.__cpWired) return;
+      page.__cpWired = true;
+
+      // photo var
+      page.style.setProperty('--cp-photo', 'url("' + PHOTO + '")');
+
+      // flip
+      var card = document.getElementById('cpCard');
+      function flip(){ card && card.classList.toggle('flipped'); }
+      if (card) card.addEventListener('click', flip);
+      document.querySelectorAll('[data-flip]').forEach(function(b){
+        b.addEventListener('click', function(e){ e.stopPropagation(); flip(); });
+      });
+
+      // share
+      var shareUrl = 'https://djvicofficial.com/card/';
+      document.querySelectorAll('[data-share]').forEach(function(b){
+        b.addEventListener('click', function(e){
+          e.stopPropagation();
+          if (navigator.share) { navigator.share({ title:'DJ VIC — Booking Card', url: shareUrl }).catch(function(){}); }
+          else if (navigator.clipboard) { navigator.clipboard.writeText(shareUrl); b.setAttribute('aria-label','Link copied'); }
+        });
+      });
+
+      // set-length slider
+      (function(){
+        var s=document.getElementById('cpSlider'), f=document.getElementById('cpSFill'), k=document.getElementById('cpKnob'), v=document.getElementById('cpSetVal');
+        if(!s) return; var drag=false;
+        function set(p){p=Math.max(0,Math.min(1,p));f.style.width=(p*100)+'%';k.style.left=(p*100)+'%';
+          var mins=Math.round(60+p*180); v.textContent = mins>=240 ? 'All' : mins;}
+        set(.17);
+        function mv(e){if(!drag)return;var r=s.getBoundingClientRect();set(((e.touches?e.touches[0].clientX:e.clientX)-r.left)/r.width);}
+        k.addEventListener('mousedown',function(){drag=true;}); s.addEventListener('mousedown',function(e){drag=true;mv(e);});
+        window.addEventListener('mousemove',mv); window.addEventListener('mouseup',function(){drag=false;});
+        k.addEventListener('touchstart',function(){drag=true;}); window.addEventListener('touchmove',mv); window.addEventListener('touchend',function(){drag=false;});
+      })();
+
+      // right rail
+      (function(){
+        var secs=[].slice.call(document.querySelectorAll('.cp-sec[data-rail]'));
+        var rail=document.getElementById('cpRail'); if(!rail) return; rail.innerHTML='';
+        secs.forEach(function(sec){var a=document.createElement('a');a.href='#'+sec.id;a.innerHTML='<span>'+sec.dataset.rail+'</span>';rail.appendChild(a);});
+        var links=[].slice.call(rail.children);
+        var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var i=secs.indexOf(e.target);links.forEach(function(l,j){l.classList.toggle('active',j===i);});}});},{rootMargin:'-45% 0px -45% 0px'});
+        secs.forEach(function(sec){io.observe(sec);});
+      })();
+
+      // live availability
+      (function(){
+        var MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+        var DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        var now=new Date(); var y=now.getFullYear(), m=now.getMonth();
+        function pad(n){return (n<10?'0':'')+n;}
+        var from=y+'-'+pad(m+1)+'-01';
+        var endM=new Date(y,m+2,0); // ~2 months ahead
+        var to=endM.getFullYear()+'-'+pad(endM.getMonth()+1)+'-'+pad(endM.getDate());
+
+        document.getElementById('cpCalMo').textContent=MO[m];
+        document.getElementById('cpCalYr').textContent=y;
+
+        fetch(EDGE+'?action=availability&from='+from+'&to='+to)
+          .then(function(r){return r.json();})
+          .then(function(d){ render(d.busy||[]); })
+          .catch(function(){ render(null); });
+
+        function render(busyArr){
+          var busy = {}; (busyArr||[]).forEach(function(s){busy[s]=1;});
+          // calendar grid for current month
+          var grid=document.getElementById('cpCalGrid'); grid.innerHTML='';
+          var first=new Date(y,m,1); var startDow=(first.getDay()+6)%7; // Mon-first
+          var days=new Date(y,m+1,0).getDate();
+          var today=new Date(y,m,now.getDate());
+          for(var i=0;i<startDow;i++){grid.appendChild(document.createElement('div'));}
+          for(var dd=1;dd<=days;dd++){
+            var cell=document.createElement('div'); cell.textContent=dd;
+            var iso=y+'-'+pad(m+1)+'-'+pad(dd);
+            var dow=new Date(y,m,dd).getDay();
+            var isWknd=(dow===5||dow===6||dow===0);
+            var past=new Date(y,m,dd)<today;
+            if(busy[iso]){cell.className='booked';}
+            else if(!past){ cell.className = isWknd ? 'wknd' : 'open'; }
+            grid.appendChild(cell);
+          }
+          // next open dates list (prefer Fri/Sat, from today, next 60 days)
+          var list=document.getElementById('cpDateList'); list.innerHTML='';
+          var picks=[]; var cur=new Date(y,m,now.getDate());
+          for(var n=0;n<75 && picks.length<4;n++){
+            var dt=new Date(cur); dt.setDate(cur.getDate()+n);
+            var iso2=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+            var wd=dt.getDay();
+            if((wd===5||wd===6) && !busy[iso2]) picks.push(dt);
+          }
+          if(busyArr===null || picks.length===0){
+            list.innerHTML='<div class="cp-drow muted">See the live calendar for open dates →</div>';
+          } else {
+            picks.forEach(function(dt){
+              var row=document.createElement('div'); row.className='cp-drow';
+              var label=DOW[dt.getDay()].slice(0,3)+', '+MO[dt.getMonth()].slice(0,3);
+              row.innerHTML='<div class="dnum">'+dt.getDate()+'</div><div class="dmeta"><div class="dd">'+label+'</div><div class="dn">Weekend night</div></div><a class="cp-bookbtn" href="/book/">Request →</a>';
+              list.appendChild(row);
+            });
+          }
+          // fill "next open" on card + hero
+          var first3 = picks.slice(0,3).map(function(dt){return dt.getDate()+' '+MO[dt.getMonth()].slice(0,3);});
+          var nxt = document.querySelector('[data-next-open]'); if(nxt) nxt.textContent = first3.length?first3.join(' · '):'See live calendar';
+          var single = document.querySelector('[data-next-single]');
+          if(single) single.textContent = picks.length ? (DOW[picks[0].getDay()].slice(0,3)+' '+picks[0].getDate()+' '+MO[picks[0].getMonth()].slice(0,3)) : '—';
+          var ctaD=document.getElementById('cpCtaDate');
+          if(ctaD && picks.length) ctaD.textContent = picks[0].getDate()+' '+MO[picks[0].getMonth()].slice(0,3)+' is open';
+        }
+      })();
+    }
+    document.addEventListener('astro:page-load', init);
+    if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
+  })();
+</script>

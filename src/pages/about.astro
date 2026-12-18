@@ -54,6 +54,7 @@ const journey = [
         and a signature audio-visual format that turns a set into a performance.
       </p>
       <a href={`${base}/book/`} class="cta-btn cta-btn--gold magnetic" data-mag="0.25">Book DJ VIC &rarr;</a>
+      <a href={`${base}/card/`} class="about-card-link">View the artist card &#8599;</a>
     </section>
 
     <section id="about-stats">
@@ -145,6 +146,7 @@ const journey = [
         <a href={`${base}/thevicfix/`}>The VIC Fix &rarr;</a>
         <a href={`${base}/remixes/`}>Remixes &rarr;</a>
         <a href={`${base}/photos/`}>Gallery &rarr;</a>
+        <a href={`${base}/card/`}>Artist Card &rarr;</a>
       </div>
     </section>
 
@@ -153,6 +155,22 @@ const journey = [
 </Layout>
 
 <style>
+  .about-card-link {
+    display: inline-block;
+    margin-top: 1rem;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.72);
+    border-bottom: 1px solid rgba(201,168,76,0.4);
+    padding-bottom: 2px;
+    transition: color .25s, border-color .25s;
+  }
+  .about-card-link:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+  }
   /* ── Hero ── */
   #about-hero {
     background-image:
