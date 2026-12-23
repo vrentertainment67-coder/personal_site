@@ -1,117 +1,199 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { simulate, emiFor, rollForward, paymentImpacts, todayStr, ymd } from "../lib/loanMath.js";
+import { inr, lakh, dur, nice, monthOf, Gig, PayLog, Goal, RateShift, Quotes, Reminders, Update, SafetyForm, Tax, Share, History } from "./HomeLoanTools.jsx";
 
 // ============================================================
 // Admin → Home loan. This repo is PUBLIC: never put loan figures, bank names,
 // links or notes in this file. Everything personal comes from the `home_loan`
-// row, which row-level security opens only for its owner
-// (supabase/home_loan.sql).
+// row and `home_loan_entries`, which row-level security opens only for their
+// owner, or from home_loan_view() for the view-only sign-in
+// (supabase/home_loan.sql, supabase/home_loan_tools.sql).
 // ============================================================
-const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
-const lakh = (n, d = 1) => (n < 100000 ? inr(n) : `₹${(n / 1e5).toFixed(d)} lakh`);
-const plural = (n, w) => (n ? `${n} ${w}${n > 1 ? "s" : ""}` : "");
-const dur = (m) => (m <= 0 ? "No change" : [plural(Math.floor(m / 12), "year"), plural(m % 12, "month")].filter(Boolean).join(" "));
-
-// Month by month: interest on what is left, then the EMI and any extra come off.
-// Month 0 is the month of the balance; the yearly extra lands each December.
-function simulate({ balance, emi, rate, startMonth }, monthly, yearly) {
-  const r = rate / 1200;
-  let b = balance, interest = 0, m = 0;
-  const points = [b];
-  while (b > 0.5 && m < 600) {
-    m++;
-    const i = b * r;
-    interest += i;
-    b = Math.max(0, b + i - emi - monthly);
-    if ((startMonth - 1 + m) % 12 === 11) b = Math.max(0, b - yearly);
-    points.push(b);
-  }
-  return { m, interest, points };
-}
-
 const ICONS = [
   <><path d="M5 8h30v20H18l-8 7v-7H5z" /><path d="M13 15h14M13 21h9" /></>,
   <><path d="M5 16 20 6l15 10H5zM5 34h30" /><path d="M10 20v10M20 20v10M30 20v10" /></>,
   <><path d="M20 4l14 5v10c0 9-6 14-14 17C12 33 6 28 6 19V9z" /><path d="M14 20l4 4 8-9" /></>,
 ];
 
-export default function HomeLoan({ supabase }) {
-  const [d, setD] = useState(null);
+const TABS = [["home", "Overview"], ["faster", "Pay it off faster"], ["rates", "Rates and banks"], ["records", "Records"]];
+const COLS = "id,kind,on_date,data,created_at,removed_at";
+const byDate = (a, b) => (a.on_date === b.on_date ? (a.created_at < b.created_at ? -1 : 1) : a.on_date < b.on_date ? -1 : 1);
+
+// Everything on the page follows from the bank's first figures plus the entries.
+function build(d, entries) {
+  const live = entries.filter((e) => !e.removed_at).sort(byDate);
+  const of = (k) => live.filter((e) => e.kind === k);
+  const emiDay = d.emiDay || 10;
+  const first = { asOf: d.asOf, main: d.calc.balance, linked: d.linked.balance, rate: d.calc.rate, emi: d.calc.emi, linkedEmi: d.linked.emi };
+  // Two figures for the same date: the one entered last wins.
+  const ups = of("update").filter((e) => e.on_date >= d.asOf).map((e) => ({ asOf: e.on_date, ...e.data }));
+  const snaps = [first, ...ups].filter((s, i, all) => all[i + 1]?.asOf !== s.asOf);
+  const payments = of("payment").map((e) => ({ id: e.id, date: e.on_date, amount: e.data.amount, note: e.data.note }));
+  const snap = snaps[snaps.length - 1], today = todayStr();
+  const now = rollForward(snap, payments, today, emiDay);
+  const settingsRow = of("settings").sort((a, b) => (a.created_at < b.created_at ? -1 : 1)).pop();
+  return { d, emiDay, snaps, snap, payments, now, settings: settingsRow?.data, settingsOn: settingsRow?.data.savings != null ? settingsRow.on_date : null, quotes: of("quote"),
+    impacts: paymentImpacts(snaps, payments, emiDay), pristine: snaps.length === 1 && !ups.length && !now.emis && !now.extra };
+}
+
+export default function HomeLoan({ supabase, preset }) {
+  const [d, setD] = useState(preset?.data || null);
+  const [entries, setEntries] = useState(preset?.entries || []);
   const [err, setErr] = useState("");
+  const [soft, setSoft] = useState("");
   const [hide, setHide] = useState(false);
+  const [tab, setTab] = useState("home");
+  const [draft, setDraft] = useState({ amount: "", date: "" });
 
   useEffect(() => {
+    if (preset) return;
     let live = true;
-    supabase.from("home_loan").select("data").limit(1).maybeSingle().then(({ data, error }) => {
+    Promise.all([
+      supabase.from("home_loan").select("data").limit(1).maybeSingle(),
+      supabase.from("home_loan_entries").select(COLS).order("on_date"),
+    ]).then(([a, b]) => {
       if (!live) return;
-      if (error) setErr("Couldn't load your loan figures. Check your connection and open this page again.");
-      else if (!data) setErr("No loan figures are saved for this login.");
-      else setD(data.data);
+      if (a.error) return setErr("Couldn't load your loan figures. Check your connection and open this page again.");
+      if (!a.data) return setErr("No loan figures are saved for this login.");
+      if (b.error) setSoft("Couldn't load the payments and updates you've saved, so the figures below may be out of date. Open this page again.");
+      else setEntries(b.data);
+      setD(a.data.data);
     });
     return () => { live = false; };
-  }, [supabase]);
+  }, [supabase, preset]);
 
-  if (err || !d) return <div className="hl"><HLStyles /><h1 className="hl-h1">Home loan</h1><p className="s">{err || "Loading…"}</p></div>;
-  const tenth = Math.round((d.emi.interest / d.emi.total) * 10);
+  const s = useMemo(() => (d ? build(d, entries) : null), [d, entries]);
+  if (err || !s) return <div className="hl"><HLStyles /><h1 className="hl-h1">Home loan</h1><p className="s">{err || "Loading…"}</p></div>;
+
+  const edit = !preset && !soft;
+  const save = edit ? async (kind, on_date, data) => {
+    const r = await supabase.from("home_loan_entries").insert({ kind, on_date, data }).select(COLS).single();
+    if (r.error) return "Couldn't save. Check your connection and try again.";
+    setEntries((e) => [...e, r.data]);
+    return "";
+  } : null;
+  const remove = edit ? async (id, what) => {
+    if (!confirm(`Remove ${what}? It stays in your history but stops counting.`)) return;
+    const removed_at = new Date().toISOString();
+    const { error } = await supabase.from("home_loan_entries").update({ removed_at }).eq("id", id);
+    if (error) alert("Couldn't remove it. Check your connection and try again.");
+    else setEntries((e) => e.map((x) => (x.id === id ? { ...x, removed_at } : x)));
+  } : null;
+  const calc = s.now;
+  const paidOff = calc.balance < 1;
 
   return (
     <div className={hide ? "hl hide" : "hl"}>
       <HLStyles />
       <div className="hl-row">
-        <div><h1 className="hl-h1">Home loan</h1><p className="s">{d.source}</p></div>
+        <div><h1 className="hl-h1">Home loan</h1><p className="s">{s.pristine ? d.source : `Estimated from the bank's figures of ${nice(s.snap.asOf)}`}</p></div>
         <button aria-pressed={hide} onClick={() => setHide(!hide)}>{hide ? "Show amounts" : "Hide amounts"}</button>
       </div>
+      <nav className="tabs" aria-label="Home loan sections">{TABS.map(([k, t]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>{t}</button>)}</nav>
+      {soft && <p className="warn" role="alert">{soft}</p>}
+      {tab === "home" && <HomeTab s={s} edit={edit} onUpdate={() => setTab("records")} viewer={!!preset} />}
+      {paidOff && (tab === "faster" || tab === "rates") && <p className="hl-card">The main loan is paid off.</p>}
+      {tab === "faster" && !paidOff && <>
+        <Gig calc={calc} settings={s.settings} onLog={edit ? (amount) => { setDraft({ amount: String(amount), date: todayStr() }); document.getElementById("hl-log")?.scrollIntoView({ behavior: "smooth" }); } : null} />
+        <PayLog impacts={s.impacts} note={d.payNote} settings={s.settings} save={save} remove={remove} draft={draft} setDraft={setDraft} />
+        <Extra calc={calc} hide={hide} />
+        <Goal calc={calc} settings={s.settings} save={save} />
+      </>}
+      {tab === "rates" && !paidOff && <>
+        <RateShift calc={calc} />
+        <Quotes calc={calc} quotes={s.quotes} matchFee={d.matchFee || 0} save={save} remove={remove} />
+        <Banks b={d.banks} mine={calc.rate} was={d.calc.rate} />
+      </>}
+      {tab === "records" && <>
+        {edit && <Update snap={s.snap} snaps={s.snaps} payments={s.payments} emiDay={s.emiDay} save={save} />}
+        <SafetyForm settings={s.settings} savedOn={s.settingsOn} save={save} />
+        <Tax snaps={s.snaps} payments={s.payments} emiDay={s.emiDay} tax={d.tax} />
+        {edit && <Share supabase={supabase} />}
+        <History entries={entries} remove={remove} />
+      </>}
+    </div>
+  );
+}
 
+function HomeTab({ s, edit, onUpdate, viewer }) {
+  const { d, now, snap, emiDay, settings } = s;
+  const today = todayStr(), [y, m, day] = today.split("-").map(Number);
+  const owed = now.balance + now.linked, total = d.owed + d.paidBack, paid = Math.max(0, total - owed);
+  const run = simulate(now);
+  const nextEmi = ymd(y, day >= emiDay ? m + 1 : m, emiDay);
+  const r = now.rate / 1200, interest = (now.balance + now.linked) * r;
+  const bill = s.pristine ? d.emi : { interest, total: Math.min(now.emi, now.balance * (1 + r)) + Math.min(now.linkedEmi, now.linked * (1 + r)) };
+  const principal = bill.principal ?? bill.total - bill.interest;
+  const tenth = Math.round((bill.interest / bill.total) * 10);
+  const age = Math.round((new Date(today) - new Date(snap.asOf)) / 864e5);
+  let reset = d.nextReset;
+  while (reset < today) { const [a, b, c] = reset.split("-").map(Number); reset = ymd(a, b + 3, c); }
+  // The latest rate change: the bank's first one, or whatever the updates show since.
+  let change = d.change;
+  for (let i = 1; i < s.snaps.length; i++) {
+    const a = s.snaps[i - 1], b = s.snaps[i];
+    if (a.rate === b.rate) continue;
+    const c = { balance: b.main, emi: b.emi, startYear: 2000, startMonth: 1 };
+    const was = simulate({ ...c, rate: a.rate }), is = simulate({ ...c, rate: b.rate });
+    change = { seen: nice(b.asOf), from: a.rate, to: b.rate, months: is.m - was.m, interest: is.interest - was.interest, undo: emiFor(b.main, b.rate, was.exact) - b.emi };
+  }
+  const up = change.months >= 0;
+  const goal = settings?.goalYear && settings.goalYear > now.startYear ? Math.max(0, emiFor(now.balance, now.rate, (settings.goalYear - now.startYear) * 12 + 12 - now.startMonth) - now.emi) : null;
+  const saved = s.impacts.reduce((a, p) => a + p.saved, 0);
+  return <>
+      {age > 100 && <p className="warn">These figures are {Math.floor(age / 30)} months old. {edit ? <button className="x" onClick={onUpdate}>Update from a statement</button> : "They need a newer statement."}</p>}
       <section className="hl-card own">
         <div>
           <p className="s">You still owe</p>
-          <p className="hero m">{lakh(d.owed, 2)}</p>
+          <p className="hero m">{lakh(owed, 2)}</p>
           <div className="facts">
-            <div><span className="s">Loan finishes</span><strong className="big">{d.finishes}</strong></div>
-            <div><span className="s">Time left</span><strong className="big">{d.timeLeft}</strong></div>
-            <div><span className="s">Paid back so far</span><strong className="big gold m">{lakh(d.paidBack, 2)}</strong></div>
+            <div><span className="s">Loan finishes</span><strong className="big">{s.pristine ? d.finishes : monthOf(now, run.m)}</strong></div>
+            <div><span className="s">Time left</span><strong className="big">{s.pristine ? d.timeLeft : dur(run.m)}</strong></div>
+            <div><span className="s">Paid back so far</span><strong className="big gold m">{lakh(paid, 2)}</strong></div>
+            {saved > 0 && <div><span className="s">Saved by extra payments</span><strong className="big green m">{lakh(saved)}</strong></div>}
           </div>
+          {goal != null && <p style={{ marginTop: 14 }}>Your goal is {settings.goalYear}. {goal < 1 ? "You're on track." : <>It takes about <strong className="gold m">{inr(goal)}</strong> extra a month from now.</>}</p>}
         </div>
-        <House pct={Math.round((d.paidBack / (d.paidBack + d.owed)) * 100)} />
+        <House pct={Math.min(100, Math.round((paid / total) * 100))} />
       </section>
 
       <div className="two">
         <section className="hl-card">
           <h2>Where your next EMI goes</h2>
-          <p className="s"><span className="m">{inr(d.emi.total)}</span> leaves your {d.emi.from} account on {d.emi.date}. Out of every ₹10, about ₹{tenth} is interest.</p>
+          <p className="s"><span className="m">{inr(bill.total)}</span> leaves your {d.emi.from} account on {nice(nextEmi)}. Out of every ₹10, about ₹{tenth} is interest.</p>
           <div className="coins" role="img" aria-label={`Ten rupee coins: ${tenth} go to interest, ${10 - tenth} reduce the loan`}>
             {Array.from({ length: 10 }, (_, i) => <i key={i} className={i >= tenth ? "g" : ""}>₹</i>)}
           </div>
           <div className="leg">
-            <div><span className="key g">Interest to the bank</span><strong className="big m">{inr(d.emi.interest)}</strong></div>
-            <div><span className="key">Reduces your loan</span><strong className="big gold m">{inr(d.emi.principal)}</strong></div>
+            <div><span className="key g">Interest to the bank</span><strong className="big m">{inr(bill.interest)}</strong></div>
+            <div><span className="key">Reduces your loan</span><strong className="big gold m">{inr(principal)}</strong></div>
           </div>
         </section>
         <section className="hl-card">
           <h2>What changed</h2>
-          <p className="s">Your interest rate went up on {d.change.date}</p>
+          <p className="s">Your interest rate went {up ? "up" : "down"} {change.seen ? `by the ${change.seen} figures` : `on ${change.date}`}</p>
           <div className="shift">
-            <strong className="big">{d.change.from}%</strong>
-            <svg viewBox="0 0 44 24" role="img" aria-label="went up to"><path d="M2 12h38M30 3l10 9-10 9" fill="none" stroke="#e0785a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <strong className="big up">{d.change.to}%</strong>
+            <strong className="big">{change.from}%</strong>
+            <svg viewBox="0 0 44 24" role="img" aria-label={up ? "went up to" : "went down to"}><path d="M2 12h38M30 3l10 9-10 9" fill="none" stroke={up ? "#e0785a" : "#4fae6c"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <strong className={up ? "big up" : "big green"}>{change.to}%</strong>
           </div>
-          <div className="mon" role="img" aria-label={`${d.change.months} extra months`}>{Array.from({ length: d.change.months }, (_, i) => <i key={i} />)}</div>
-          <p><strong>{d.change.months} extra months</strong> and about <strong className="m">{lakh(d.change.interest)}</strong> more interest.</p>
-          <p className="undo">Raise the EMI by this to undo it<strong className="big gold m">{inr(d.change.undo)} a month</strong></p>
-          <p className="s">The rate can change again on {d.change.next}.</p>
+          <div className="mon" role="img" aria-label={`${Math.abs(change.months)} months`}>{Array.from({ length: Math.min(60, Math.abs(change.months)) }, (_, i) => <i key={i} className={up ? "" : "dn"} />)}</div>
+          <p><strong>{Math.abs(change.months)} {up ? "extra" : "fewer"} months</strong> and about <strong className="m">{lakh(Math.abs(change.interest))}</strong> {up ? "more" : "less"} interest.</p>
+          {up ? <p className="undo">Raise the EMI by this to undo it<strong className="big gold m">{inr(change.undo)} a month</strong></p> : <p className="undo">Keep paying the same EMI to get the full benefit.</p>}
+          <p className="s">The rate can change again on {nice(reset)}.</p>
         </section>
       </div>
 
-      <Extra calc={d.calc} hide={hide} />
-      <Banks b={d.banks} mine={d.calc.rate} />
+      <Reminders emiDay={emiDay} nextEmi={nextEmi} nextReset={reset} canAdd={!viewer} />
 
       <section className="hl-card">
         <h2>What to do next</h2>
         <div className="steps">
-          {d.steps.map((s, i) => (
-            <div key={s.title}>
+          {d.steps.map((st, i) => (
+            <div key={st.title}>
               <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#C9A84C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">{ICONS[i % ICONS.length]}</svg>
-              <strong>{i + 1}. {s.title}</strong><span className="s">{s.text}</span>
-              {s.url && <a href={s.url} target="_blank" rel="noopener noreferrer">{s.link}</a>}
+              <strong>{i + 1}. {st.title}</strong><span className="s">{st.text}</span>
+              {st.url && !viewer && <a href={st.url} target="_blank" rel="noopener noreferrer">{st.link}</a>}
             </div>
           ))}
         </div>
@@ -122,8 +204,7 @@ export default function HomeLoan({ supabase }) {
         <ul>{d.confirm.map(([what, state]) => <li key={what}><span>{what}</span><em>{state}</em></li>)}</ul>
       </section>
       <p className="s foot">{d.footnote} {(d.links || []).map(([t, u]) => <a key={u} href={u} target="_blank" rel="noopener noreferrer">{t}</a>)}</p>
-    </div>
-  );
+  </>;
 }
 
 function House({ pct }) {
@@ -145,9 +226,9 @@ const CHIPS = [5000, 10000, 15000, 25000];
 function Extra({ calc, hide }) {
   const [monthly, setMonthly] = useState(5000);
   const [yearly, setYearly] = useState(0);
-  const base = useMemo(() => simulate(calc, 0, 0), [calc]);
-  const cur = useMemo(() => simulate(calc, monthly, yearly), [calc, monthly, yearly]);
-  const mon = (m) => new Date(calc.startYear, calc.startMonth - 1 + m, 1).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  const base = useMemo(() => simulate(calc), [calc]);
+  const cur = useMemo(() => simulate(calc, { monthly, yearly }), [calc, monthly, yearly]);
+  const mon = (m) => monthOf(calc, m);
   // Months into each calendar year; month 1 is the first payment.
   const firstYear = new Date(calc.startYear, calc.startMonth, 1).getFullYear();
   const lastYear = new Date(calc.startYear, calc.startMonth - 1 + base.m, 1).getFullYear();
@@ -238,12 +319,13 @@ function Balance({ base, cur, mon, calc, hide }) {
 }
 
 const VERDICT = { yes: ["Worth asking", "#7fcf93"], maybe: ["Barely worth it", "#e0b13c"], no: ["Not worth it", "#a5a59c"] };
-function Banks({ b, mine }) {
+function Banks({ b, mine, was }) {
   const pos = (r) => ((r - b.axis[0]) / (b.axis[1] - b.axis[0])) * 100;
   return (
     <section className="hl-card">
       <h2>Should I move to another bank?</h2>
       <p className="s">{b.intro}</p>
+      {was !== mine && <p className="warn">The savings below were worked out when your rate was {was.toFixed(2)}%. Ask for fresh rates before relying on them.</p>}
       <div className="facts">
         <div><span className="s">Worth it below about</span><strong className="big green">{b.below}%</strong></div>
         <div><span className="s">Moving costs roughly</span><strong className="big m">{inr(b.cost)}</strong></div>
@@ -304,12 +386,22 @@ function HLStyles() {
   .hl .bk-t .me{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--gold)}.hl .bk-t .rg{position:absolute;top:13px;height:14px;min-width:14px;border-radius:7px;transform:translateX(-7px);padding-right:14px;box-sizing:content-box!important;min-width:0;box-shadow:0 0 0 2px #111110}
   .hl .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}.hl .steps>div{border-top:2px solid var(--gold);padding-top:14px}.hl .steps svg{width:40px;display:block;margin:0 0 10px}.hl .steps strong{font-size:17px;display:block}.hl .steps .s{display:block;margin-bottom:6px}
   .hl ul{list-style:none;margin:12px 0 0;padding:0}.hl li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}.hl li em{font-style:normal;color:var(--g2);text-align:right}
+  .hl .tabs{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--line);overflow-x:auto}.hl .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;font-size:15px;white-space:nowrap;color:var(--g2)}.hl .tabs button[aria-current]{color:var(--gold);border-color:var(--gold)}.hl .tabs button:focus-visible{outline-offset:-2px}
+  .hl .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:18px;align-items:start}.hl .f label,.hl .f .lab{display:block;margin:0 0 6px;font-size:14px}.hl .f .s{display:block;margin-top:5px;font-size:13px}.hl .f .chips{margin-top:0}
+  .hl .f input{width:100%;min-width:0;height:44px;background:#1b1b19;border:1px solid rgba(232,232,224,.25);border-radius:9px;color:var(--off);font:16px Inter,sans-serif;padding:0 12px;color-scheme:dark}.hl .amt{position:relative}.hl .amt span{position:absolute;left:12px;top:10px;color:var(--g2)}.hl .amt input{padding-left:28px}
+  .hl .go{background:var(--gold);color:#14110a;border-color:var(--gold);font-weight:600}.hl .go:hover{color:#14110a;filter:brightness(1.1)}.hl button:disabled{opacity:.45;cursor:default}.hl .x{padding:6px 12px;font-size:13px}
+  .hl p.warn,.hl p.ok{margin-top:14px;padding-left:12px;border-left:3px solid #e0b13c}.hl p.ok{border-color:#4fae6c}.hl .hl-card>.chips+.s,.hl .hl-card>.s:last-child:not(:first-child){margin-top:12px}
+  .hl .res+.s,.hl p.ok+.s{margin-top:14px}.hl li a{text-align:right}
+  .hl .d{display:block}.hl .log{margin-top:18px}.hl .log li,.hl li{align-items:center}.hl .log .r{text-align:right;flex:none;display:flex;gap:12px;align-items:center}.hl .log .r em{font-size:13px;max-width:130px}.hl li.gone{opacity:.55}.hl li.gone span{text-decoration:line-through}
+  .hl .qr{margin-top:12px}.hl .qr strong{display:block;font-size:17px}.hl .mon i.dn{background:#4fae6c}.hl .bar{height:14px;border-radius:7px;background:#2b2b28;margin:20px 0 10px;overflow:hidden}.hl .bar i{display:block;height:100%}
+  .hl .tw{overflow-x:auto;margin-top:14px}.hl table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.hl th,.hl td{text-align:right;padding:10px 12px;border-top:1px solid var(--line);font-weight:400;white-space:nowrap}.hl thead th{border:0;color:var(--g2);font-size:13px}.hl th:first-child{text-align:left;padding-left:0}.hl th:last-child,.hl td:last-child{text-align:left}.hl tr.now th{color:var(--gold);font-weight:600}
   .hl .foot{margin-top:20px}.hl .foot a{margin-left:10px;white-space:nowrap}
   @media(max-width:760px){
     .hl .two,.hl .own,.hl .steps{grid-template-columns:minmax(0,1fr)}.hl .own{gap:22px;padding:22px}.hl .hero{font-size:66px}.hl .house{max-width:240px;margin:auto}
     .hl-card{padding:20px 18px}.hl .shift .big{font-size:50px}.hl .yrs{grid-template-columns:repeat(8,1fr)}.hl .yrs i{height:34px}
     .hl .res{grid-template-columns:1fr;gap:12px}.hl .res div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.hl .res strong{font-size:36px;text-align:right}
     .hl .bk-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 14px}.hl .bk-t{grid-column:1/3;grid-row:2;height:30px}.hl .bk-t::before{top:14px}.hl .bk-t .rg{top:8px}
+    .hl .log li{flex-wrap:wrap}.hl .log .r{width:100%;justify-content:space-between;text-align:left}.hl .log .r em{max-width:none;text-align:left}.hl .tabs button{padding:10px}
     .hl .foot a{margin:8px 14px 0 0;display:inline-block}
   }
   `}</style>;

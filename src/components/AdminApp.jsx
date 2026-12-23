@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { IMAGE_SLOTS } from "../lib/imageSlots.js";
 import HomeLoan from "./HomeLoan.jsx";
+import { LoanViewerLogin } from "./HomeLoanTools.jsx";
 
 // ============================================================
 // DJ VIC — Admin (production)
@@ -149,6 +150,7 @@ async function cloudinaryUpload(file, sign) {
 
 export default function Admin() {
   const [session, setSession] = useState(null);
+  const [loanView, setLoanView] = useState(null); // view-only home loan sign-in, kept in memory only
   const [tab, setTab] = useState("overview");
   const [toast, setToast] = useState(null);
   const showToast = (m) => { setToast(m); setTimeout(() => setToast(null), 3200); };
@@ -162,7 +164,17 @@ export default function Admin() {
   // Flag this browser so the visitor tracker never counts Vic's own visits.
   useEffect(() => { if (session) { try { localStorage.setItem("vic_notrack", "1"); } catch (e) {} } }, [session]);
 
-  if (!session) return <><Styles /><Login showToast={showToast} /></>;
+  if (!session && loanView) return (
+    <div className="adm">
+      <Styles />
+      <header className="adm-top">
+        <div className="brand"><span className="bm">HOME</span><span className="bs">LOAN</span></div>
+        <button className="logout" onClick={() => setLoanView(null)}><LogOut size={14} /> Sign out</button>
+      </header>
+      <main className="adm-main"><HomeLoan supabase={supabase} preset={loanView} /></main>
+    </div>
+  );
+  if (!session) return <><Styles /><Login showToast={showToast} onLoanView={setLoanView} /></>;
 
   // Daily-use tabs stay visible; the rest fold into grouped dropdowns so the
   // bar never overflows and the hierarchy is scannable in a second.
@@ -254,7 +266,8 @@ function NavDropdown({ label, Icon, items, tab, setTab }) {
   );
 }
 
-function Login({ showToast }) {
+function Login({ showToast, onLoanView }) {
+  const [loan, setLoan] = useState(false);
   const [email, setEmail] = useState(""); const [pwd, setPwd] = useState(""); const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
@@ -265,9 +278,12 @@ function Login({ showToast }) {
     <div className="adm login-wrap">
       <div className="card login">
         <div className="brand center"><span className="bm">VIC</span><span className="bs">ADMIN</span></div>
+        {loan ? <LoanViewerLogin supabase={supabase} onOpen={onLoanView} onBack={() => setLoan(false)} /> : <>
         <div className="field"><label>Email</label><input value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         <div className="field"><label>Password</label><input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} /></div>
         <button className="btn" onClick={go} disabled={busy}>{busy ? <Loader2 className="spin" size={16} /> : "Sign in"}</button>
+        <button type="button" className="linkb" onClick={() => setLoan(true)}>View home loan only</button>
+        </>}
       </div>
     </div>
   );
@@ -6764,7 +6780,7 @@ function Styles() {
   .nl-del:hover{color:#ff8a8a;}
   .nl-draft-info{font-size:12px;color:var(--grey);padding:10px 14px;background:rgba(232,232,224,.04);border-radius:9px;border:1px solid var(--line);}
   .login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:22px;}
-  .login{width:100%;max-width:360px;}
+  .login{width:100%;max-width:360px;}.linkb{display:block;margin:14px auto 0;background:none;border:0;color:var(--gold);font:14px Inter,sans-serif;padding:8px;cursor:pointer;}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--gold);color:#000;font-weight:600;font-size:13px;padding:12px 20px;border-radius:10px;z-index:90;max-width:90vw;text-align:center;}
   .spin{animation:sp 1s linear infinite;}@keyframes sp{to{transform:rotate(360deg);}}
   @media(max-width:620px){.cards{grid-template-columns:repeat(2,1fr);}.grid2,.grid2-wide{grid-template-columns:1fr;}}
