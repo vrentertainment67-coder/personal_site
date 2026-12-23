@@ -6,9 +6,10 @@ import {
   CheckCircle2, XCircle, Clock, MapPin, Plus, Trash2, LogOut, Loader2, Upload,
   MessageCircle, Star, Ban, Mail, Send, Users, History, Eye, EyeOff, Mic, Activity, Download, Zap,
   AtSign, RefreshCw, Film, Pencil, Inbox, Sparkles, ListMusic, Copy, Undo2,
-  ChevronDown, Square, CheckSquare, Bell, Briefcase, Speaker,
+  ChevronDown, Square, CheckSquare, Bell, Briefcase, Speaker, House,
 } from "lucide-react";
 import { IMAGE_SLOTS } from "../lib/imageSlots.js";
+import HomeLoan from "./HomeLoan.jsx";
 
 // ============================================================
 // DJ VIC — Admin (production)
@@ -172,6 +173,7 @@ export default function Admin() {
     ["calendar", "Calendar", CalendarDays],
     ["studio", "Studio", Briefcase],
     ["gear", "Gear", Speaker],
+    ["homeloan", "Home loan", House],
   ];
   const GROUPS = [
     { label: "Manage", Icon: Users, items: [["events", "Events", Star], ["guests", "Guests", Users], ["requests", "Requests", ListMusic], ["mail", "Mail", Inbox]] },
@@ -202,6 +204,7 @@ export default function Admin() {
         {tab === "bookings" && <Bookings showToast={showToast} />}
         {tab === "studio" && <StudioAdmin showToast={showToast} />}
         {tab === "gear" && <GearAdmin showToast={showToast} />}
+        {tab === "homeloan" && <HomeLoan supabase={supabase} />}
         {tab === "events" && <EventsAdmin showToast={showToast} />}
         {tab === "guests" && <Guests showToast={showToast} />}
         {tab === "podcast" && <Podcast showToast={showToast} />}
