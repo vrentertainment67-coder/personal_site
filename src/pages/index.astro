@@ -3,7 +3,6 @@ import Layout from '../layouts/Layout.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import HeroVideo from '../components/HeroVideo.astro';
-import TestimonialsStrip from '../components/TestimonialsStrip.jsx';
 import ReviewTicker from '../components/ReviewTicker.jsx';
 import WeekendPopup from '../components/WeekendPopup.astro';
 import { getCollection } from 'astro:content';
@@ -17,29 +16,22 @@ const weekend = [
   { day: 'Saturday', dateLabel: '2 Jan', date: '2027-01-02', name: 'Chamatkar Vol. 9', venue: 'Happy Brew', tag: 'The Mashup Edition · Bollywood × global · live AV', href: '/chamatkar/', theme: 'ck', slug: 'chamatkar-vol9' },
 ].filter(e => e.date >= _todayISO);
 
-// Build-time: reviews for AggregateRating rich snippets (mirrors the homepage strip).
-const FALLBACK_REVIEWS = [
-  { author: 'Kruthi S.', quote: 'VIC made our wedding night truly unforgettable. The transitions were seamless, the energy never dropped, and the audio-visual element left our guests speechless.', rating: 5 },
-  { author: 'Rashmi J.', quote: 'We booked VIC for our annual brand event and he read the room perfectly — from the opening set to the close, it was exactly the tone we needed.', rating: 5 },
-  { author: 'Aryaman & Prerna', quote: 'We wanted our reception to feel cinematic, not just loud. VIC understood exactly what we meant — the music and visuals together were something else.', rating: 5 },
+// No AggregateRating / Review structured data here. The on-site testimonials
+// are privately-collected client feedback, not reviews hosted on this domain,
+// so marking them up as self-serving AggregateRating is against Google's
+// rich-results policy (and risks a manual action). Genuine star ratings live
+// on the Google Business Profile itself.
+const reviewExtra = {};
+
+// Verbatim 5-star reviews from the Google Business Profile (g.page/r/CZKKtBcBFJH4EAI),
+// shown in the honest "Reviews on Google" band. Refresh when new ones land there.
+const GOOGLE_REVIEWS = [
+  { author: 'Guru Prasad', role: 'Corporate · Sheraton Whitefield', rating: 5, quote: "We booked VIC for our company event annual day party at Sheraton Whitefield and he nailed the brief exactly. Great energy without ever being over the top, a clean set that matched the tone of the evening, and genuinely easy to coordinate with. Our team is still talking about it." },
+  { author: 'Shivangi Sharma', role: '', rating: 5, quote: "One of the best DJs I've experienced! Amazing music, great crowd interaction, and flawless execution. Professional, punctual, and highly skilled. The entire event was a huge success thanks to the incredible vibe they created. I would definitely book again and recommend to anyone looking for a top-quality DJ. Highly recommended!" },
+  { author: 'Pooja Lokare', role: '', rating: 5, quote: "Fantastic music selection! The DJ perfectly blended popular Bollywood hits with crowd favourites, ensuring the dance floor remained active and the guests entertained." },
+  { author: 'Madhu Neopane', role: '', rating: 5, quote: "Excellent DJ with great music choices. Kept everyone on the dance floor all night." },
+  { author: 'Rinki Das', role: '', rating: 5, quote: "Big fan — you know the taste of music and the moods of the crowd. I really enjoy and love your playlist. You rock, DJ VIC! ❤️" },
 ];
-let reviewExtra = {};
-try {
-  const rr = await fetch(`${import.meta.env.PUBLIC_SUPABASE_URL}/rest/v1/rpc/public_reviews`, {
-    method: 'POST',
-    headers: { apikey: import.meta.env.PUBLIC_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.PUBLIC_SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
-    body: '{"p_category":"home"}',
-  });
-  const db = rr.ok ? await rr.json() : [];
-  const reviews = (Array.isArray(db) && db.length ? db : FALLBACK_REVIEWS).map((r) => ({ author: r.author, quote: r.quote, rating: r.rating || 5 })).filter((r) => r.author && r.quote);
-  if (reviews.length) {
-    const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
-    reviewExtra = {
-      aggregateRating: { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: reviews.length, bestRating: 5, worstRating: 1 },
-      review: reviews.slice(0, 6).map((r) => ({ '@type': 'Review', author: { '@type': 'Person', name: r.author }, reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 }, reviewBody: r.quote })),
-    };
-  }
-} catch (e) { /* no rich snippets if the fetch fails */ }
 
 // Latest 3 remixes (with a video). Download-only tracks live on /remixes/.
 const latestRemixes = (await getCollection('remixes'))
@@ -229,7 +221,8 @@ const eventTypes = [
       </div>
     </section>
 
-    <!-- 6 · Testimonials (unchanged component) -->
+    <!-- 6 · Testimonials — two honest bands: real Google reviews, then
+         privately-collected client feedback (no Google branding). -->
     <section class="hm-block hm-testi">
       <div class="hm-inner">
         <div class="hm-head">
@@ -237,8 +230,8 @@ const eventTypes = [
           <span class="hm-eyebrow">What they say</span>
           <h2 class="hm-h2">Trusted by couples &amp; brands</h2>
         </div>
-        <TestimonialsStrip client:visible category="home" />
-        <ReviewTicker client:visible googleUrl={cfg.googleReviewUrl} />
+        <ReviewTicker client:visible variant="google" reviews={GOOGLE_REVIEWS} googleUrl={cfg.googleReviewsUrl} />
+        <ReviewTicker client:visible variant="clients" />
       </div>
     </section>
 

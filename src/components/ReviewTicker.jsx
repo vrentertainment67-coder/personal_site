@@ -2,27 +2,43 @@ import React, { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 // ============================================================
-// DJ VIC — Google reviews ticker. A full-bleed marquee that scrolls
-// left → right, fed by the SAME reviews managed in /admin → Reviews.
-// Paste your Google reviews into admin and they appear here.
+// DJ VIC — testimonials marquee. Full-bleed, scrolls left → right,
+// pauses on hover, honours reduced-motion. Two honest variants:
 //
-// Reads public_reviews() with NO category → every approved review,
-// across home + weddings + any you add. Falls back to a seed set so
-// the band is never empty. Pauses on hover; honours reduced-motion.
+//   variant="google"  → verbatim reviews from the Google Business
+//                        Profile, passed in via `reviews`. Shows the
+//                        Google mark + "Reviews on Google" + a working
+//                        "Read all on Google" link. Use ONLY for real
+//                        Google reviews.
+//   variant="clients" → privately-collected client feedback, read from
+//                        Supabase (/admin → Reviews). NO Google branding,
+//                        because these are not on Google. De-duped by
+//                        author so the same name never repeats.
+//
 // Self-contained styles (Astro scopes page CSS away from islands).
 // ============================================================
 const SUPABASE_URL = import.meta.env?.PUBLIC_SUPABASE_URL || "";
 const SUPABASE_ANON_KEY = import.meta.env?.PUBLIC_SUPABASE_ANON_KEY || "";
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const FALLBACK = [
-  { quote: "VIC made our wedding night truly unforgettable. The transitions were seamless, the energy never dropped, and the audio-visual element left our guests speechless.", author: "Kruthi S.", role: "Wedding, Bangalore", rating: 5 },
-  { quote: "We booked VIC for our annual brand event and he read the room perfectly — from the opening set to the close, it was exactly the tone we needed.", author: "Rashmi J.", role: "Corporate Event", rating: 5 },
+// Seed for the clients band so it's never empty if Supabase is unreachable.
+const CLIENTS_FALLBACK = [
+  { quote: "VIC made our wedding night truly unforgettable. The transitions were seamless, the energy never dropped, and the audio-visual element left our guests speechless.", author: "Kruthi Singar", role: "Wedding · Bangalore", rating: 5 },
   { quote: "No one left the dancefloor while Vic was playing! The perfect blend of English and Bollywood for our entire wedding — spot on.", author: "Aryaman", role: "Groom · Bangalore", rating: 5 },
-  { quote: "Vic absolutely nailed our wedding! From the cocktail night to the reception, he read the room perfectly and kept everyone dancing all night.", author: "Sarthak", role: "Groom · Kochi", rating: 5 },
   { quote: "Working with Vic on multiple weddings has been seamless every time. Professional, well-prepared, and he genuinely elevates the experience.", author: "Manish Fitkariwala", role: "Wedding Planner · Catapultt", rating: 5 },
-  { quote: "We wanted our reception to feel cinematic, not just loud. VIC understood exactly what we meant — the music and visuals together were something else.", author: "Aryaman & Prerna", role: "Wedding Reception", rating: 5 },
 ];
+
+// Keep the first testimonial per author so a repeated name never looks like
+// padded volume (e.g. two separate "Kruthi Singar" rows collapse to one).
+function dedupeByAuthor(list) {
+  const seen = new Set();
+  return list.filter((t) => {
+    const key = (t.author || "").trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 // Google "G" mark (inline so there's no asset dependency).
 function GoogleG({ size = 15 }) {
@@ -36,24 +52,39 @@ function GoogleG({ size = 15 }) {
   );
 }
 
-export default function ReviewTicker({ googleUrl = "https://www.google.com/maps/search/?api=1&query=DJ+VIC+Bangalore" }) {
-  const [items, setItems] = useState(FALLBACK);
+export default function ReviewTicker({
+  variant = "google",
+  reviews = null,
+  googleUrl = "https://www.google.com/maps/search/?api=1&query=DJ+VIC+Bangalore",
+  category = null,
+}) {
+  const isGoogle = variant === "google";
+
+  // Google band → use the reviews passed in (verbatim from the profile).
+  // Clients band → seed with the fallback, then load + de-dupe from Supabase.
+  const seed = isGoogle
+    ? (Array.isArray(reviews) ? reviews : [])
+    : dedupeByAuthor(CLIENTS_FALLBACK);
+  const [items, setItems] = useState(seed);
 
   useEffect(() => {
-    // No category arg → all approved reviews.
-    supabase.rpc("public_reviews")
+    if (isGoogle) return; // Google reviews are passed in, never fetched.
+    const args = category ? { p_category: category } : {};
+    supabase.rpc("public_reviews", args)
       .then(({ data }) => {
         if (Array.isArray(data) && data.length) {
-          setItems(data.map((t) => ({
+          setItems(dedupeByAuthor(data.map((t) => ({
             quote: t.quote,
             author: t.author,
             role: t.role || "",
             rating: t.rating || 5,
-          })));
+          }))));
         }
       })
       .catch(() => { /* keep fallback on any error */ });
-  }, []);
+  }, []); // eslint-disable-line
+
+  if (!items.length) return null;
 
   // Duplicate the list so the marquee loops seamlessly. Speed scales with
   // the number of cards so it always feels the same regardless of count.
@@ -66,13 +97,15 @@ export default function ReviewTicker({ googleUrl = "https://www.google.com/maps/
 
       <div className="rtk-top">
         <span className="rtk-badge">
-          <GoogleG size={16} />
+          {isGoogle && <GoogleG size={16} />}
           <span className="rtk-stars" aria-hidden="true">★★★★★</span>
-          <span className="rtk-badge-label">Reviews on Google</span>
+          <span className="rtk-badge-label">{isGoogle ? "Reviews on Google" : "In clients’ words"}</span>
         </span>
-        <a className="rtk-cta" href={googleUrl} target="_blank" rel="noopener noreferrer">
-          Read all on Google <span aria-hidden="true">→</span>
-        </a>
+        {isGoogle && (
+          <a className="rtk-cta" href={googleUrl} target="_blank" rel="noopener noreferrer">
+            Read all on Google <span aria-hidden="true">→</span>
+          </a>
+        )}
       </div>
 
       <div className="rtk-mask">
@@ -80,10 +113,10 @@ export default function ReviewTicker({ googleUrl = "https://www.google.com/maps/
           {loop.map((t, i) => (
             <figure className="rtk-card" key={i} aria-hidden={i >= items.length ? "true" : undefined}>
               <div className="rtk-card-head">
-                <span className="rtk-card-stars" aria-label={`${t.rating} out of 5`}>
-                  {"★".repeat(Math.min(5, Math.max(1, t.rating)))}
+                <span className="rtk-card-stars" aria-label={`${t.rating || 5} out of 5`}>
+                  {"★".repeat(Math.min(5, Math.max(1, t.rating || 5)))}
                 </span>
-                <GoogleG size={14} />
+                {isGoogle && <GoogleG size={14} />}
               </div>
               <blockquote className="rtk-quote">{t.quote}</blockquote>
               <figcaption className="rtk-attr">

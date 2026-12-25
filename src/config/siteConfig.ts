@@ -27,8 +27,10 @@ export const siteConfig = {
   weddings: "300+",
   corporate: "300+",
 
-  // Google reviews — the ticker's "Read all on Google" button points here.
-  // DJ VIC's Google Business "write a review" short link.
+  // Google Business Profile links.
+  // googleReviewsUrl → READ the profile + reviews (the "Read all on Google" CTA).
+  // googleReviewUrl  → WRITE a review (the "leave a review" deep link).
+  googleReviewsUrl: "https://g.page/r/CZKKtBcBFJH4EAI",
   googleReviewUrl: "https://g.page/r/CZKKtBcBFJH4EAI/review",
 
   // Public profiles — also used verbatim as the Person schema `sameAs` array.
