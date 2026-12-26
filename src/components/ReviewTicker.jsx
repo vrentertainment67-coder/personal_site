@@ -2,18 +2,21 @@ import React, { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 // ============================================================
-// DJ VIC — testimonials marquee. Full-bleed, scrolls left → right,
-// pauses on hover, honours reduced-motion. Two honest variants:
+// DJ VIC — testimonials marquee. ONE honest, full-bleed row that
+// scrolls left → right, pauses on hover, honours reduced-motion.
 //
-//   variant="google"  → verbatim reviews from the Google Business
-//                        Profile, passed in via `reviews`. Shows the
-//                        Google mark + "Reviews on Google" + a working
-//                        "Read all on Google" link. Use ONLY for real
-//                        Google reviews.
-//   variant="clients" → privately-collected client feedback, read from
-//                        Supabase (/admin → Reviews). NO Google branding,
-//                        because these are not on Google. De-duped by
-//                        author so the same name never repeats.
+// It merges two sources and tags each card so nothing is misrepresented:
+//   • Google reviews  → verbatim from the Google Business Profile, passed
+//                        in via `googleReviews`. Each card carries the
+//                        Google "G" mark + a "Google" chip.
+//   • Client feedback → privately-collected, read from Supabase
+//                        (/admin → Reviews). NO Google branding — a plain
+//                        "Client" chip instead, because these aren't on Google.
+//
+// Everything is de-duped by author across BOTH sources (a Google review
+// wins over a private one with the same name) so a name never repeats and
+// volume never looks padded. The "Read all on Google" link only shows when
+// there is at least one real Google review present.
 //
 // Self-contained styles (Astro scopes page CSS away from islands).
 // ============================================================
@@ -21,7 +24,7 @@ const SUPABASE_URL = import.meta.env?.PUBLIC_SUPABASE_URL || "";
 const SUPABASE_ANON_KEY = import.meta.env?.PUBLIC_SUPABASE_ANON_KEY || "";
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Seed for the clients band so it's never empty if Supabase is unreachable.
+// Seed so the private half is never empty if Supabase is unreachable.
 const CLIENTS_FALLBACK = [
   { quote: "VIC made our wedding night truly unforgettable. The transitions were seamless, the energy never dropped, and the audio-visual element left our guests speechless.", author: "Kruthi Singar", role: "Wedding · Bangalore", rating: 5 },
   { quote: "No one left the dancefloor while Vic was playing! The perfect blend of English and Bollywood for our entire wedding — spot on.", author: "Aryaman", role: "Groom · Bangalore", rating: 5 },
@@ -29,7 +32,7 @@ const CLIENTS_FALLBACK = [
 ];
 
 // Keep the first testimonial per author so a repeated name never looks like
-// padded volume (e.g. two separate "Kruthi Singar" rows collapse to one).
+// padded volume. Google-sourced items are added first, so they win ties.
 function dedupeByAuthor(list) {
   const seen = new Set();
   return list.filter((t) => {
@@ -41,7 +44,7 @@ function dedupeByAuthor(list) {
 }
 
 // Google "G" mark (inline so there's no asset dependency).
-function GoogleG({ size = 15 }) {
+function GoogleG({ size = 14 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z" />
@@ -53,38 +56,41 @@ function GoogleG({ size = 15 }) {
 }
 
 export default function ReviewTicker({
-  variant = "google",
-  reviews = null,
+  googleReviews = null,
   googleUrl = "https://www.google.com/maps/search/?api=1&query=DJ+VIC+Bangalore",
   category = null,
 }) {
-  const isGoogle = variant === "google";
+  // Google reviews are passed in (verbatim). Tag them so the card shows the G mark.
+  const google = (Array.isArray(googleReviews) ? googleReviews : []).map((t) => ({
+    ...t, source: "google",
+  }));
 
-  // Google band → use the reviews passed in (verbatim from the profile).
-  // Clients band → seed with the fallback, then load + de-dupe from Supabase.
-  const seed = isGoogle
-    ? (Array.isArray(reviews) ? reviews : [])
-    : dedupeByAuthor(CLIENTS_FALLBACK);
-  const [items, setItems] = useState(seed);
+  // Private feedback: seed with the fallback, then load + merge from Supabase.
+  const seedClients = CLIENTS_FALLBACK.map((t) => ({ ...t, source: "client" }));
+  const [items, setItems] = useState(dedupeByAuthor([...google, ...seedClients]));
 
   useEffect(() => {
-    if (isGoogle) return; // Google reviews are passed in, never fetched.
     const args = category ? { p_category: category } : {};
     supabase.rpc("public_reviews", args)
       .then(({ data }) => {
         if (Array.isArray(data) && data.length) {
-          setItems(dedupeByAuthor(data.map((t) => ({
+          const clients = data.map((t) => ({
             quote: t.quote,
             author: t.author,
             role: t.role || "",
             rating: t.rating || 5,
-          }))));
+            source: "client",
+          }));
+          // Google first so a name on Google wins over a private duplicate.
+          setItems(dedupeByAuthor([...google, ...clients]));
         }
       })
-      .catch(() => { /* keep fallback on any error */ });
+      .catch(() => { /* keep the seed on any error */ });
   }, []); // eslint-disable-line
 
   if (!items.length) return null;
+
+  const hasGoogle = items.some((t) => t.source === "google");
 
   // Duplicate the list so the marquee loops seamlessly. Speed scales with
   // the number of cards so it always feels the same regardless of count.
@@ -97,34 +103,38 @@ export default function ReviewTicker({
 
       <div className="rtk-top">
         <span className="rtk-badge">
-          {isGoogle && <GoogleG size={16} />}
           <span className="rtk-stars" aria-hidden="true">★★★★★</span>
-          <span className="rtk-badge-label">{isGoogle ? "Reviews on Google" : "In clients’ words"}</span>
+          <span className="rtk-badge-label">What people say</span>
         </span>
-        {isGoogle && (
+        {hasGoogle && (
           <a className="rtk-cta" href={googleUrl} target="_blank" rel="noopener noreferrer">
-            Read all on Google <span aria-hidden="true">→</span>
+            <GoogleG size={15} /> Read reviews on Google <span aria-hidden="true">→</span>
           </a>
         )}
       </div>
 
       <div className="rtk-mask">
         <div className="rtk-track" style={{ "--rtk-dur": `${duration}s` }}>
-          {loop.map((t, i) => (
-            <figure className="rtk-card" key={i} aria-hidden={i >= items.length ? "true" : undefined}>
-              <div className="rtk-card-head">
-                <span className="rtk-card-stars" aria-label={`${t.rating || 5} out of 5`}>
-                  {"★".repeat(Math.min(5, Math.max(1, t.rating || 5)))}
-                </span>
-                {isGoogle && <GoogleG size={14} />}
-              </div>
-              <blockquote className="rtk-quote">{t.quote}</blockquote>
-              <figcaption className="rtk-attr">
-                <strong>{t.author}</strong>
-                {t.role && <span>{t.role}</span>}
-              </figcaption>
-            </figure>
-          ))}
+          {loop.map((t, i) => {
+            const isGoogle = t.source === "google";
+            return (
+              <figure className="rtk-card" key={i} aria-hidden={i >= items.length ? "true" : undefined}>
+                <div className="rtk-card-head">
+                  <span className="rtk-card-stars" aria-label={`${t.rating || 5} out of 5`}>
+                    {"★".repeat(Math.min(5, Math.max(1, t.rating || 5)))}
+                  </span>
+                  <span className={`rtk-chip ${isGoogle ? "is-google" : "is-client"}`}>
+                    {isGoogle ? (<><GoogleG size={12} /> Google</>) : "Client"}
+                  </span>
+                </div>
+                <blockquote className="rtk-quote">{t.quote}</blockquote>
+                <figcaption className="rtk-attr">
+                  <strong>{t.author}</strong>
+                  {t.role && <span>{t.role}</span>}
+                </figcaption>
+              </figure>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -139,18 +149,19 @@ const styles = `
   flex-wrap:wrap; gap:.75rem 1rem; margin-bottom:1.5rem;
 }
 .rtk-badge{ display:inline-flex; align-items:center; gap:.55rem; }
-.rtk-badge svg{ display:block; }
 .rtk-stars{ color:var(--gold); font-size:.85rem; letter-spacing:2px; }
 .rtk-badge-label{
   font-family:'DM Sans',sans-serif; font-size:.8rem; letter-spacing:.04em;
   color:rgba(255,255,255,0.6); text-transform:uppercase;
 }
 .rtk-cta{
+  display:inline-flex; align-items:center; gap:.4rem;
   font-family:'DM Sans',sans-serif; font-size:.82rem; letter-spacing:.03em;
   color:var(--gold); text-decoration:none; white-space:nowrap;
   border-bottom:1px solid rgba(201,168,76,0.35); padding-bottom:1px;
   transition:border-color .25s, opacity .25s;
 }
+.rtk-cta svg{ display:block; }
 .rtk-cta:hover{ border-color:var(--gold); opacity:.85; }
 
 /* Full-bleed marquee: break out of the max-width container to the viewport. */
@@ -182,6 +193,17 @@ const styles = `
 .rtk-card:hover{ border-color:rgba(201,168,76,0.35); transform:translateY(-3px); }
 .rtk-card-head{ display:flex; align-items:center; justify-content:space-between; }
 .rtk-card-stars{ color:var(--gold); font-size:.8rem; letter-spacing:3px; }
+
+/* Source chip: Google (with mark) vs plain Client — keeps the two honest. */
+.rtk-chip{
+  display:inline-flex; align-items:center; gap:.3rem;
+  font-family:'DM Sans',sans-serif; font-size:.62rem; letter-spacing:.08em;
+  text-transform:uppercase; padding:.22rem .5rem; border-radius:999px;
+}
+.rtk-chip svg{ display:block; }
+.rtk-chip.is-google{ color:rgba(255,255,255,0.75); background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); }
+.rtk-chip.is-client{ color:rgba(255,255,255,0.4); border:1px solid rgba(255,255,255,0.1); }
+
 .rtk-quote{
   font-family:'DM Sans',sans-serif; font-size:14px; color:rgba(255,255,255,0.8);
   line-height:1.7; margin:0; flex:1;

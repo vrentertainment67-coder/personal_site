@@ -230,8 +230,7 @@ const eventTypes = [
           <span class="hm-eyebrow">What they say</span>
           <h2 class="hm-h2">Trusted by couples &amp; brands</h2>
         </div>
-        <ReviewTicker client:visible variant="google" reviews={GOOGLE_REVIEWS} googleUrl={cfg.googleReviewsUrl} />
-        <ReviewTicker client:visible variant="clients" />
+        <ReviewTicker client:visible googleReviews={GOOGLE_REVIEWS} googleUrl={cfg.googleReviewsUrl} />
       </div>
     </section>
 
