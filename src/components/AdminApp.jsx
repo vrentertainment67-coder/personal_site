@@ -6,10 +6,11 @@ import {
   CheckCircle2, XCircle, Clock, MapPin, Plus, Trash2, LogOut, Loader2, Upload,
   MessageCircle, Star, Ban, Mail, Send, Users, History, Eye, EyeOff, Mic, Activity, Download, Zap,
   AtSign, RefreshCw, Film, Pencil, Inbox, Sparkles, ListMusic, Copy, Undo2,
-  ChevronDown, Square, CheckSquare, Bell, Briefcase, Speaker, House,
+  ChevronDown, Square, CheckSquare, Bell, Briefcase, Speaker, House, CalendarRange,
 } from "lucide-react";
 import { IMAGE_SLOTS } from "../lib/imageSlots.js";
 import HomeLoan from "./HomeLoan.jsx";
+import ContentPlan from "./ContentPlan.jsx";
 import { LoanViewerLogin } from "./HomeLoanTools.jsx";
 
 // ============================================================
@@ -183,6 +184,7 @@ export default function Admin() {
     ["today", "Today", Zap],
     ["bookings", "Bookings", ClipboardList],
     ["calendar", "Calendar", CalendarDays],
+    ["contentplan", "Content plan", CalendarRange],
     ["studio", "Studio", Briefcase],
     ["gear", "Gear", Speaker],
     ["homeloan", "Home loan", House],
@@ -223,6 +225,7 @@ export default function Admin() {
         {tab === "collective" && <DJCollective showToast={showToast} />}
         {tab === "mail" && <MailTab showToast={showToast} />}
         {tab === "calendar" && <CalendarTab showToast={showToast} onNavigate={setTab} />}
+        {tab === "contentplan" && <ContentPlan />}
         {tab === "media" && <Media showToast={showToast} />}
         {tab === "requests" && <RequestsAdmin showToast={showToast} />}
         {tab === "livevideos" && <LiveVideosAdmin showToast={showToast} />}
