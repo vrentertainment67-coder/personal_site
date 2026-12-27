@@ -2,7 +2,7 @@
 // Data: src/data/content_plan.json, kept up to date by Claude whenever something is
 // scheduled, posted or moved. Nothing here schedules or edits anything.
 import React, { useMemo, useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, CalendarDays, List } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, List, Sparkles, Check, Smartphone } from "lucide-react";
 import PLAN from "../data/content_plan.json";
 
 const PAGES = {
@@ -19,6 +19,32 @@ const STATUS = {
   todo: { label: "To make", hint: "Not made yet" },
 };
 const KINDS = { todo: "To do", ready: "Ready, no date yet", idea: "Ideas", hold: "On hold" };
+// Builds the message Vic pastes into his Claude chat (desktop or Remote Control on the phone).
+function brief(x, isPost) {
+  const p = PAGES[x.page];
+  const lines = [`From the Content plan (${p.label}, ${p.handle}):`, `"${x.title}"`];
+  if (isPost) lines.push(`Planned for ${dayLabel(x.date)}${x.time ? ", " + fmt12(x.time) : ""} as a ${TYPES[x.type]}${x.where ? " on " + x.where : ""}. Status: ${STATUS[x.status].label}.`);
+  if (x.note) lines.push(`Note: ${x.note}`);
+  lines.push(isPost ? "Please get this ready, show me before anything is scheduled, and update the Content plan when it's done."
+                    : "Please finish this, check with me before posting or deleting anything, and update the Content plan when it's done.");
+  return lines.join("\n");
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const a = document.createElement("textarea"); a.value = t; a.style.position = "fixed"; a.style.opacity = "0";
+    document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} a.remove(); return ok;
+  }
+}
+function AskClaude({ x, isPost }) {
+  const [done, setDone] = useState(false);
+  if (x.owner === "vic") return <span className="cp-yours"><Smartphone size={12} /> Yours to do</span>;
+  return (
+    <button className={done ? "cp-ask ok" : "cp-ask"} onClick={async (e) => { e.stopPropagation(); if (await copyText(brief(x, isPost))) { setDone(true); setTimeout(() => setDone(false), 4000); } }}>
+      {done ? <><Check size={12} /> Copied. Paste it in your Claude chat</> : <><Sparkles size={12} /> Ask Claude to do this</>}
+    </button>
+  );
+}
+
 const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const p2 = (n) => String(n).padStart(2, "0");
@@ -149,7 +175,7 @@ export default function ContentPlan() {
                   <div key={n} className="cp-bitem" style={{ "--pc": PAGES[b.page].color }}>
                     <div className="cp-bt">{b.title}</div>
                     {b.note && <div className="cp-bn">{b.note}</div>}
-                    <div className="cp-bp">{PAGES[b.page].label}</div>
+                    <div className="cp-bfoot"><span className="cp-bp">{PAGES[b.page].label}</span><AskClaude x={b} /></div>
                   </div>
                 ))}
               </div>
@@ -170,7 +196,10 @@ export default function ContentPlan() {
               <dt>Status</dt><dd><span className={`cp-badge st-${open.status}`}>{STATUS[open.status].label}</span> {STATUS[open.status].hint}</dd>
               {open.note && <><dt>Note</dt><dd>{open.note}</dd></>}
             </dl>
-            <button className="cp-close" onClick={() => setOpen(null)}>Close</button>
+            <div className="cp-cfoot">
+              {["todo", "planned", "waiting"].includes(open.status) && <AskClaude x={open} isPost />}
+              <button className="cp-close" onClick={() => setOpen(null)}>Close</button>
+            </div>
           </div>
         </div>
       )}
@@ -246,7 +275,14 @@ const CSS = `
 .cp-card h3{margin:6px 0 12px;font-size:18px}
 .cp-card dl{display:grid;grid-template-columns:70px 1fr;gap:7px 10px;margin:0;font-size:13px}
 .cp-card dt{color:#9a9a92}.cp-card dd{margin:0;line-height:1.45}
-.cp-close{margin-top:16px;background:#C9A84C;color:#0A0A0A;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.cp-close{background:#C9A84C;color:#0A0A0A;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.cp-bfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+.cp-bfoot .cp-bp{margin-top:0}
+.cp-ask{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid #C9A84C;color:#C9A84C;border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer}
+.cp-ask:hover{background:#C9A84C;color:#0A0A0A}
+.cp-ask.ok{border-color:#7CC48B;color:#8fd39c;background:transparent}
+.cp-yours{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#9a9a92}
+.cp-cfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
 @media (max-width:760px){
  .cp-row{grid-template-columns:1fr auto;grid-template-areas:"title badge" "meta meta";gap:4px 10px}
  .cp-row .cp-title{grid-area:title}.cp-row .cp-badge{grid-area:badge}
