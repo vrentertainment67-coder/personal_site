@@ -25,12 +25,11 @@ const ytThumb = t.artwork
   ? t.artwork
   : (hasVideo ? `https://img.youtube.com/vi/${t.youtubeId}/maxresdefault.jpg` : '/images/og-default.jpg');
 
-// Supabase honours ?download= by setting Content-Disposition: attachment.
-// Without it the browser streams the file instead of saving it, because the
-// HTML download attribute is ignored cross-origin.
-const downloadHref = hasDownload
-  ? `${t.mp3Url}?download=${encodeURIComponent(t.downloadName || `DJ VIC - ${t.title}.mp3`)}`
-  : '';
+// MP3s are served from this same origin (public/remixes/ on GitHub Pages),
+// so the HTML `download` attribute is honoured and sets the saved filename —
+// no Content-Disposition query trick needed.
+const downloadHref = hasDownload ? t.mp3Url : '';
+const downloadName = hasDownload ? (t.downloadName || `DJ VIC - ${t.title}.mp3`) : '';
 
 // Related tracks — same genre, excluding self
 const all = await getCollection('remixes');
@@ -158,7 +157,7 @@ const schema = [
               Your browser can't play audio. Use the download below.
             </audio>
 
-            <a id="download" class="dl-btn" href={downloadHref} data-slug={track.id} data-keyword={t.keyword || ''}>
+            <a id="download" class="dl-btn" href={downloadHref} download={downloadName} data-slug={track.id} data-keyword={t.keyword || ''}>
               Download the MP3{t.fileSize && <span class="dl-size">{t.fileSize}</span>}
             </a>
 

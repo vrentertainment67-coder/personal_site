@@ -103,9 +103,11 @@ const remixes = defineCollection({
 
     // ── Optional free-download block ──────────────────────────────────────
     // When `mp3Url` is set, the detail page shows a download button + email
-    // capture. Host MP3s on Supabase Storage (public bucket: remixes) — never
-    // commit audio to the repo. The page appends ?download= automatically so
-    // Supabase sends Content-Disposition: attachment.
+    // capture. MP3s are hosted on this site at public/remixes/<slug>.mp3 and
+    // referenced as https://djvicofficial.com/remixes/<slug>.mp3 — served by
+    // GitHub Pages (free egress). Same-origin, so the <a download> attribute
+    // sets the filename; no Content-Disposition trick needed. (Moved off
+    // Supabase Storage on 2026-12-31 after MP3 egress blew the free-tier cap.)
     mp3Url: z.string().url().optional(),
     downloadName: z.string().optional(),   // "DJ VIC - Title.mp3"
     fileSize: z.string().optional(),       // "10.5 MB"
