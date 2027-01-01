@@ -76,8 +76,11 @@ import Layout from '../../layouts/Layout.astro';
 <script>
   import { createClient } from '@supabase/supabase-js';
   import QRCode from 'qrcode';
-  const SUPABASE_URL = import.meta.env.PUBLIC_SUPABASE_URL || 'https://jftnhuutttmccmqnnybf.supabase.co';
-  const SUPABASE_KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_ysWygc3QGKbfsUd0f7Evzw__98TEoo9';
+  // Draw + check-in run on the isolated events-capture project (the main
+  // project's egress cap returns 402). Hardcoded, not env, so the build can't
+  // fall back to the capped project. Must match checkin.astro + draw.astro.
+  const SUPABASE_URL = 'https://ytjjfjtcywdlgoyixeks.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_TBbIzdjQK7exOAN7jUc8CQ_0Jl5ouQg';
   const ENTER_URL = 'https://djvicofficial.com/chamatkar/checkin';
   const $ = (id) => document.getElementById(id);
   const token = new URLSearchParams(location.search).get('k') || '';
