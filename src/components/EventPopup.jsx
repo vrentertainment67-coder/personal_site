@@ -13,10 +13,11 @@ import React, { useState, useEffect, useRef } from "react";
 // Self-contained styles — Astro scopes page CSS away from islands.
 // ============================================================
 
-const SUPABASE_URL =
-  import.meta.env?.PUBLIC_SUPABASE_URL || "https://jftnhuutttmccmqnnybf.supabase.co";
-const SUPABASE_KEY =
-  import.meta.env?.PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_ysWygc3QGKbfsUd0f7Evzw__98TEoo9";
+// RSVPs write to the isolated "events capture" project (ytjjfjtcywdlgoyixeks),
+// NOT the main project (its free-tier egress cap was dropping RSVPs — 402).
+// Hardcoded so the production build can't fall back to the capped project.
+const SUPABASE_URL = "https://ytjjfjtcywdlgoyixeks.supabase.co";
+const SUPABASE_KEY = "sb_publishable_TBbIzdjQK7exOAN7jUc8CQ_0Jl5ouQg";
 const NTFY_TOPIC = "djvic-bookings-7k9f3hQ2pX8mN5vR";
 const WHATSAPP = "919611711677";
 

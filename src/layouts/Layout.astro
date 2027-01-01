@@ -377,6 +377,11 @@ const pixelNoscript = metaPixelId
 
     var SB = 'https://jftnhuutttmccmqnnybf.supabase.co';
     var KEY = 'sb_publishable_ysWygc3QGKbfsUd0f7Evzw__98TEoo9';
+    // Guest-list RSVPs go to the isolated "events capture" project (the main
+    // project's egress cap was returning 402 and dropping them). Other tables
+    // (podcast_applications) stay on the main project.
+    var EV_SB = 'https://ytjjfjtcywdlgoyixeks.supabase.co';
+    var EV_KEY = 'sb_publishable_TBbIzdjQK7exOAN7jUc8CQ_0Jl5ouQg';
     var TOPIC = 'djvic-bookings-7k9f3hQ2pX8mN5vR';
 
     function val(form, n) { var el = form.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; }
@@ -436,9 +441,11 @@ const pixelNoscript = metaPixelId
       var btnHtml = btn ? btn.innerHTML : '';
       if (btn) { btn.disabled = true; btn.innerHTML = 'Sending…'; }
 
-      fetch(SB + '/rest/v1/' + table, {
+      var tgtSB = (table === 'event_rsvps') ? EV_SB : SB;
+      var tgtKEY = (table === 'event_rsvps') ? EV_KEY : KEY;
+      fetch(tgtSB + '/rest/v1/' + table, {
         method: 'POST',
-        headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        headers: { apikey: tgtKEY, Authorization: 'Bearer ' + tgtKEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
         body: JSON.stringify(row)
       }).then(function (r) {
         if (!r.ok) throw new Error('save failed');

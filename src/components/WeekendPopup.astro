@@ -5,8 +5,10 @@
 // event's slug, and pings VIC via ntfy — no bouncing to the event page.
 const { events = [] } = Astro.props;
 const key = events.length ? 'vic_weekend_' + events.map((e) => e.date).join('_') : '';
-const SUPABASE_URL = 'https://jftnhuutttmccmqnnybf.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_ysWygc3QGKbfsUd0f7Evzw__98TEoo9';
+// RSVPs write to the isolated "events capture" project (its own Supabase
+// project), NOT the main site project whose egress cap was dropping RSVPs (402).
+const SUPABASE_URL = 'https://ytjjfjtcywdlgoyixeks.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_TBbIzdjQK7exOAN7jUc8CQ_0Jl5ouQg';
 const NTFY_TOPIC = 'djvic-bookings-7k9f3hQ2pX8mN5vR';
 ---
 {events.length > 0 && (

@@ -15,15 +15,17 @@
 // PASSCODE is a soft gate so a leaked link can't be spammed (change it
 // each event and tell the door person; it's remembered on their device).
 // -------------------------------------------------------------
-const EVENT_SLUG  = "chamatkar-vol5";
-const EVENT_TITLE = "Chamatkar Vol. 5";
-const EVENT_VENUE = "Happy Brew · Koramangala";
-const EVENT_DATE  = "Sat 12 September";
+const EVENT_SLUG  = "chamatkar-vol9";
+const EVENT_TITLE = "Chamatkar Vol. 9";
+const EVENT_VENUE = "Happy Brew Cocktail Club";
+const EVENT_DATE  = "Sat 2 January";
 const PASSCODE    = "2208"; // door-desk code
 
-// Public anon publishable key (same as EventRSVP's fallback) — safe to inline.
-const SUPABASE_URL = "https://jftnhuutttmccmqnnybf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_ysWygc3QGKbfsUd0f7Evzw__98TEoo9";
+// Door capture writes to the isolated "events capture" Supabase project, NOT
+// the main site project (its free-tier egress cap was returning 402 and
+// dropping every RSVP). Public anon key, insert-only by RLS — safe to inline.
+const SUPABASE_URL = "https://ytjjfjtcywdlgoyixeks.supabase.co";
+const SUPABASE_KEY = "sb_publishable_TBbIzdjQK7exOAN7jUc8CQ_0Jl5ouQg";
 ---
 <!doctype html>
 <html lang="en">

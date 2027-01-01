@@ -10,10 +10,14 @@ import React, { useState } from "react";
 // Self-contained styles — Astro scopes page CSS away from islands.
 // ============================================================
 
-const SUPABASE_URL =
-  import.meta.env?.PUBLIC_SUPABASE_URL || "https://jftnhuutttmccmqnnybf.supabase.co";
-const SUPABASE_KEY =
-  import.meta.env?.PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_ysWygc3QGKbfsUd0f7Evzw__98TEoo9";
+// Guest-list RSVPs write to the dedicated, isolated "events capture" Supabase
+// project (ytjjfjtcywdlgoyixeks), NOT the main site project. The main project
+// hit its free-tier cached-egress cap on 2026-12-31 (HTTP 402), which was
+// silently dropping every RSVP. Hardcoded (NOT import.meta.env) so the
+// production build can't fall back to the capped project. Anon key is public
+// and insert-only by RLS. See supabase/event_rsvps_fallback.sql.
+const SUPABASE_URL = "https://ytjjfjtcywdlgoyixeks.supabase.co";
+const SUPABASE_KEY = "sb_publishable_TBbIzdjQK7exOAN7jUc8CQ_0Jl5ouQg";
 const NTFY_TOPIC = "djvic-bookings-7k9f3hQ2pX8mN5vR";
 const WHATSAPP = "919611711677";
 
